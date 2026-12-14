@@ -1,0 +1,16 @@
+# Your battles live in data/ (the SQLite database): never commit it.
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+# Real War Thunder replays hold other players' names, clan tags and chat: never commit one.
+*.wrpl
+*.wdb
+*.local.*
+*.local
+*.local/
+node_modules/
+*.log
+*.tmp
+.DS_Store

@@ -30,7 +30,7 @@ test('the page\'s session: token, then reads with it', async (t) => {
   for (const range of ['session', 'today', '7d', '30d', 'all']) {
     const o = await request(port, { path: `/api/overview?range=${range}`, headers: h });
     assert.equal(o.status, 200, range);
-    assert.deepEqual(keys(o.json), ['battles', 'byMap', 'byMode', 'empty', 'from', 'kd', 'label', 'perBattle', 'range', 'records', 'results', 'sessions', 'timePlayed', 'to', 'totals', 'trend'].sort());
+    assert.deepEqual(keys(o.json), ['battles', 'byMap', 'byMode', 'empty', 'from', 'kd', 'label', 'perBattle', 'range', 'records', 'recordsSkipped', 'results', 'sessions', 'timePlayed', 'to', 'totals', 'trend'].sort());
     assert.deepEqual(keys(o.json.results), ['fail', 'notRecorded', 'success']);
     assert.deepEqual(keys(o.json.totals.kills), [...KILLS].sort());
     for (const p of o.json.trend) assert.deepEqual(keys(p), ['deaths', 'kills', 'map', 'matchId', 'score', 'startTime']);

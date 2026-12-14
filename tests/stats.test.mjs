@@ -276,3 +276,21 @@ test('sessions: best and average score per battle beside the totals, so a sessio
   assert.equal(none.bestScore, null);
   assert.equal(none.avgScore, null);
 });
+
+test('records leave out battles with more than 32 players (the 64-player night ones), which still count everywhere else', () => {
+  const big = { ...battle({ start: T0, map: 'Honolulu', raw: { score: 9563, kills: 72, deaths: 5 } }), players: 64 };
+  const normal = battle({ start: T0 + 3600, map: 'Soviet Range', raw: { score: 4788, groundKills: 11, deaths: 2 } });
+  const o = overview([big, normal], 'all', (T0 + 7200) * 1000);
+  const rec = Object.fromEntries(o.records.map((r) => [r.key, r]));
+  assert.equal(rec.score.value, 4788);
+  assert.equal(rec.score.map, 'Soviet Range');
+  assert.equal(rec.kills.value, 11);
+  assert.equal(rec.airKills, undefined, 'the 72 air kills were all in the big battle');
+  assert.equal(o.recordsSkipped, 1);
+  assert.equal(o.battles, 2, 'the big battle still counts');
+  assert.equal(o.totals.score, 9563 + 4788);
+  assert.equal(o.trend.length, 2);
+  const week = overview([big, normal], '7d', (T0 + 7200) * 1000);
+  assert.ok(week.records.every((r) => !r.inRange), 'the range\'s best skips it too');
+  assert.equal(overview([normal], 'all', (T0 + 7200) * 1000).recordsSkipped, 0);
+});

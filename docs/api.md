@@ -163,6 +163,8 @@ type Overview = {
   perBattle: { score: number | null, kills: number | null, deaths: number | null, assists: number | null },
   kd: number | null,                          // kills.total / deaths; null when deaths is 0
   results: { success: number, fail: number, notRecorded: number },
+  recordsSkipped: number,                     // battles left out of records: more than 32 players (the 64-player
+                                              // night battles, whose scores run far higher). They count everywhere else
   records: Array<{ key: string, label: string, unit: 'count' | 'seconds', value: number, matchId: number, startTime: number, map: string,
                    inRange?: { value: number, matchId: number, startTime: number, map: string } }>,
                                               // always over ALL battles, whatever the range: best score, most

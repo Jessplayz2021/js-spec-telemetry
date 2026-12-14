@@ -179,6 +179,13 @@ export function recordValue(record) {
   return record?.unit === 'seconds' ? fmtDuration(record.value) : fmtInt(record?.value);
 }
 
+/** The line under the records heading, saying which battles records leave out. */
+export function recordsSub(skipped) {
+  const base = 'Across every battle, whatever the range. Pick a shorter range to see its best underneath.';
+  if (!(skipped > 0)) return base;
+  return `${base} Leaves out your ${skipped === 1 ? '64-player battle' : `${fmtInt(skipped)} 64-player battles`}, where scores run much higher than normal.`;
+}
+
 /** Under an all-time record when a shorter range is picked: that range's best, when it's smaller. */
 export function inRangeText(record, label) {
   const w = record?.inRange;
@@ -508,6 +515,7 @@ function main() {
         el('strong', { class: 'rec-value', text: recordValue(r) }),
         el('span', { class: 'rec-meta', text: `${r.map} · ${fmtWhen(r.startTime)}` }),
         r.inRange ? el('span', { class: 'rec-range', text: inRangeText(r, data.label) }) : null))) : [el('li', { class: 'muted', text: 'No records yet.' })]));
+    $('records-sub').textContent = recordsSub(data.recordsSkipped);
 
     // By mode, by map
     const groupRows = (tbody, items, name) => {

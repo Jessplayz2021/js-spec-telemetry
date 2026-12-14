@@ -122,7 +122,7 @@ test('overview: K/D is null with no deaths; an empty range is empty with nulls, 
   assert.deepEqual(e.perBattle, { score: null, kills: null, deaths: null, assists: null });
   assert.equal(e.kd, null);
   assert.equal(e.from, null);
-  assert.deepEqual(e.records.map((r) => [r.key, r.value, r.inRange]), [['kills', 2, undefined], ['airKills', 2, undefined], ['longest', 600, undefined]], 'records are all-time even when the range is empty');
+  assert.deepEqual(e.records.map((r) => [r.key, r.value, r.inRange]), [['kills', 2, undefined], ['longest', 600, undefined]], 'records are all-time even when the range is empty');
   assert.equal(e.sessions.length, 1, 'sessions are listed whatever the range');
   assert.deepEqual(jsonSafe(e), []);
   const none = overview([], 'session', T0 * 1000);
@@ -242,4 +242,20 @@ test('records are your best ever whatever the range, with the range\'s own best 
   assert.deepEqual(ever.records, week.records.map(({ inRange, ...r }) => r), 'same records on every range');
   assert.ok(ever.records.every((r) => !('inRange' in r)), 'never on "all"');
   assert.deepEqual(JSON.parse(JSON.stringify(week)), week);
+});
+
+test('records: most kills and most air (or ground) kills from the same battle show once, not twice', () => {
+  const air = battle({ start: T0, map: 'Honolulu', raw: { score: 9563, kills: 72, deaths: 5 } });
+  const ground = battle({ start: T0 + 3600, map: 'Sector Montmedy', raw: { score: 7141, groundKills: 46, deaths: 1 } });
+  const o = overview([air, ground], 'all', (T0 + 7200) * 1000);
+  const keys = o.records.map((r) => r.key);
+  assert.ok(!keys.includes('airKills'), 'the repeat is gone');
+  assert.ok(keys.includes('groundKills'), 'a different battle stays');
+  const kills = o.records.find((r) => r.key === 'kills');
+  assert.equal(kills.value, 72);
+  assert.equal(kills.label, 'Most kills, all air');
+  const mixed = battle({ start: T0 + 7200, raw: { kills: 40, groundKills: 40, deaths: 1 } });
+  const m = overview([air, ground, mixed], 'all', (T0 + 9000) * 1000);
+  assert.deepEqual(m.records.filter((r) => /Kills$|^kills$/.test(r.key)).map((r) => [r.key, r.label, r.value]),
+    [['kills', 'Most kills', 80], ['groundKills', 'Most ground kills', 46], ['airKills', 'Most air kills', 72]], 'mixed kills keep every card');
 });

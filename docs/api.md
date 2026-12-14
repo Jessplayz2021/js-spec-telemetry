@@ -168,7 +168,9 @@ type Overview = {
                                               // always over ALL battles, whatever the range: best score, most
                                               // kills, most ground kills, most air kills, most assists, most
                                               // captures, longest battle. inRange: only when range isn't 'all'
-                                              // and the best inside the range is a smaller one
+                                              // and the best inside the range is a smaller one. When most kills
+                                              // and most air (or ground) kills are the same battle and number,
+                                              // only 'kills' is sent, labelled 'Most kills, all air' (or ground)
   trend: Array<{ matchId: number, startTime: number, map: string, score: number, kills: number, deaths: number }>,
                                               // chronological, at most the last 200 in range
   byMode: Array<{ mode: string, label: string, battles: number, kills: number, deaths: number, score: number }>,

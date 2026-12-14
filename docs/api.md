@@ -165,6 +165,7 @@ type Overview = {
   results: { success: number, fail: number, notRecorded: number },
   recordsSkipped: number,                     // battles left out of records: more than 32 players (the 64-player
                                               // night battles, whose scores run far higher). They count everywhere else
+  // Record labels say 'in one battle' (e.g. 'Best score in one battle'); 'Longest battle' needs no help.
   records: Array<{ key: string, label: string, unit: 'count' | 'seconds', value: number, matchId: number, startTime: number, map: string,
                    inRange?: { value: number, matchId: number, startTime: number, map: string } }>,
                                               // always over ALL battles, whatever the range: best score, most
@@ -172,7 +173,7 @@ type Overview = {
                                               // captures, longest battle. inRange: only when range isn't 'all'
                                               // and the best inside the range is a smaller one. When most kills
                                               // and most air (or ground) kills are the same battle and number,
-                                              // only 'kills' is sent, labelled 'Most kills, all air' (or ground)
+                                              // only 'kills' is sent, labelled 'Most kills in one battle, all air' (or ground)
   trend: Array<{ matchId: number, startTime: number, map: string, score: number, kills: number, deaths: number }>,
                                               // chronological, at most the last 200 in range
   byMode: Array<{ mode: string, label: string, battles: number, kills: number, deaths: number, score: number }>,

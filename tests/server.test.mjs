@@ -11,9 +11,6 @@ import {
   bindProblem, healthCorsAllowed, defaultReplaysDir, defaultDbFile, csvCell, exportCsv, start,
 } from '../server.mjs';
 
-// Part 1 of 2: the page (public/) arrives in part 2, which removes this skip.
-const PAGE_SKIP = !fs.existsSync(path.join(ROOT, 'public', 'index.html')) && 'the page (public/) arrives in part 2';
-
 /** A stand-in backend that records what it was asked. */
 function stub(overrides = {}) {
   const calls = [];
@@ -50,14 +47,14 @@ test('the replay folder and database: War Thunder\'s folder and data/, unless th
   assert.equal(defaultDbFile({ TELEMETRY_DB: 'D:\\t.db' }), path.resolve('D:\\t.db'));
 });
 
-test('every file in public/ is in STATIC, and every STATIC file exists', { skip: PAGE_SKIP }, () => {
+test('every file in public/ is in STATIC, and every STATIC file exists', () => {
   const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(path.join(dir, d.name)) : [path.join(dir, d.name)]));
   const onDisk = walk(path.join(ROOT, 'public')).map((f) => path.relative(ROOT, f).split(path.sep).join('/')).sort();
   const served = [...new Set(Object.values(STATIC).map(([f]) => f))].sort();
   assert.deepEqual(served, onDisk);
 });
 
-test('the page and every file it needs are served, with the security headers', { skip: PAGE_SKIP }, async (t) => {
+test('the page and every file it needs are served, with the security headers', async (t) => {
   const { port } = await startApp(t, { backend: stub() });
   for (const route of Object.keys(STATIC)) {
     const r = await request(port, { path: route });

@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "JS SPEC // TELEMETRY",
+  "short_name": "Telemetry",
+  "description": "Your War Thunder battles, read from the game's own replays after each match. Local and read-only.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0e1113",
+  "theme_color": "#0e1113",
+  "categories": ["games", "utilities"],
+  "icons": [
+    { "src": "/icons/icon-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0e1113" />
+  <meta name="description" content="JS SPEC TELEMETRY - your War Thunder battles, read from the game's own replays after each match. Local and read-only." />
+  <meta name="referrer" content="no-referrer" />
+  <title>JS SPEC // TELEMETRY</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Telemetry" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="stylesheet" href="/app.css" />
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<svg class="svg-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19.5h16"/><path d="m5 15 4.5-5 3.5 3 6-7"/><circle cx="19" cy="6" r="1.4"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
+  <symbol id="i-tank" viewBox="0 0 24 24"><rect x="3" y="13" width="18" height="5" rx="2.5"/><path d="M7 13v-3h8l1.5 3M13 10.5h8"/><circle cx="7" cy="15.5" r=".8"/><circle cx="12" cy="15.5" r=".8"/><circle cx="17" cy="15.5" r=".8"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4.2h-4.2"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 9v5m0 3v.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8v.1"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m0 0 5.5-5.5M5 12l5.5 5.5"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4m0 0h13l-2 4 2 4H4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 2.8 1.1-6.1-4.5-4.3 6.1-.8L12 3Z"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+</svg>
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">T<span>.</span></div>
+      <div class="brand-text"><strong>JS SPEC</strong><span>T E L E M E T R Y <i>/ 1.0</i></span></div>
+    </div>
+    <div class="workspace"><span class="pip"></span><div><strong>WAR THUNDER</strong><small id="side-status">Reading your replays…</small></div></div>
+    <div class="nav-label">BATTLES</div>
+    <nav class="nav" aria-label="Views">
+      <a class="nav-item" href="#/overview" data-view="overview"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg><span>Overview</span></a>
+      <a class="nav-item" href="#/battles" data-view="battles"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><span>Battles</span><b class="nav-extra" id="nav-battles"></b></a>
+      <a class="nav-item" href="#/vehicles" data-view="vehicles"><svg class="ico" aria-hidden="true"><use href="#i-tank"/></svg><span>Vehicles</span></a>
+      <a class="nav-item" href="#/status" data-view="status"><svg class="ico" aria-hidden="true"><use href="#i-pulse"/></svg><span>Status</span><b class="nav-extra" id="nav-status"></b></a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="side-head"><span class="pip small"></span>LOCAL ONLY<span class="side-version" id="version">v1.0</span></div>
+      <small>Read-only replays. Nothing leaves this PC.</small>
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <header class="topbar">
+      <div class="breadcrumb">TELEMETRY <b>/</b> <strong id="crumb">OVERVIEW</strong></div>
+      <div class="top-actions">
+        <div id="top-range" class="seg range" role="group" aria-label="Which battles"></div>
+        <button type="button" id="rescan" class="action-btn" title="Read any new replays now">
+          <svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg><span>Rescan</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="ios-tip" class="ios-tip" role="dialog" aria-labelledby="ios-tip-text" hidden>
+      <p id="ios-tip-text">Install TELEMETRY: tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</p>
+      <button type="button" id="ios-tip-close" class="ghost-btn">Got it</button>
+    </div>
+
+    <main class="content" id="main" tabindex="-1">
+      <p id="demo-banner" class="banner demo" role="note" hidden>
+        <svg class="ico" aria-hidden="true"><use href="#i-info"/></svg>
+        <span><strong>Demo: made-up battles.</strong> Nothing here comes from real replays.</span>
+      </p>
+      <div id="session-ended" class="banner ended" role="alert" hidden>
+        <svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg>
+        <p>TELEMETRY restarted, so this page needs a reload.</p>
+        <button type="button" id="reload" class="action-btn">Reload</button>
+      </div>
+      <p id="notice" class="banner bad" role="status" aria-live="polite" hidden></p>
+      <p id="rescan-result" class="banner ok" role="status" aria-live="polite" hidden></p>
+
+      <!-- Overview -->
+      <section id="view-overview" class="view" aria-labelledby="ov-heading" hidden>
+        <div class="hero">
+          <div class="hero-text">
+            <p class="eyebrow" id="ov-eyebrow">TELEMETRY / LAST 7 DAYS</p>
+            <h1 id="ov-heading" tabindex="-1">Overview</h1>
+            <p class="hero-line" id="ov-hero"></p>
+            <div class="chips" id="ov-chips"></div>
+          </div>
+          <a class="ghost-btn hero-open" id="ov-last" href="#/battles" hidden><span>Open last battle</span><svg class="ico" aria-hidden="true"><use href="#i-open"/></svg></a>
+        </div>
+
+        <div id="ov-empty" class="panel panel-pad empty" hidden>
+          <p class="empty-title">Nothing in this range yet.</p>
+          <p>Pick a longer range, or go and play one: TELEMETRY reads each replay once the game has finished writing it.</p>
+        </div>
+
+        <div id="ov-body" class="stack">
+          <ul id="tiles" class="stat-grid" aria-label="Totals for this range"></ul>
+
+          <section class="panel panel-pad" aria-labelledby="trend-heading">
+            <div class="panel-title-row">
+              <div>
+                <span class="panel-kicker">01 / TREND</span>
+                <h2 id="trend-heading">Battle by battle.</h2>
+              </div>
+              <p id="trend-note" class="panel-note"></p>
+            </div>
+            <div id="trend" class="trend"></div>
+            <details class="table-view">
+              <summary>Show these battles as a table</summary>
+              <div class="table-wrap scroll-y" tabindex="0" role="region" aria-labelledby="trend-table-caption">
+                <table id="trend-table">
+                  <caption id="trend-table-caption" class="visually-hidden">Your score, kills and deaths in each battle, oldest first</caption>
+                  <thead><tr><th scope="col">When</th><th scope="col" class="num">Score</th><th scope="col" class="num">Kills</th><th scope="col" class="num">Deaths</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </details>
+          </section>
+
+          <div class="duo">
+            <section class="panel panel-pad" aria-labelledby="records-heading">
+              <span class="panel-kicker">02 / RECORDS</span>
+              <h2 id="records-heading">Your best in this range.</h2>
+              <ul id="records" class="records"></ul>
+            </section>
+            <section class="panel panel-pad" aria-labelledby="sessions-heading">
+              <span class="panel-kicker">03 / SESSIONS</span>
+              <h2 id="sessions-heading">Recent sessions.</h2>
+              <p class="panel-sub">Battles each starting within 45 minutes of the last one ending. The last ten, whatever the range.</p>
+              <div class="table-wrap" tabindex="0" role="region" aria-labelledby="sessions-caption">
+                <table id="sessions">
+                  <caption id="sessions-caption" class="visually-hidden">Recent sessions</caption>
+                  <thead><tr><th scope="col">When</th><th scope="col" class="num">Battles</th><th scope="col" class="num">Kills</th><th scope="col" class="num">Deaths</th><th scope="col" class="num">Score</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <div class="duo">
+            <section class="panel panel-pad" aria-labelledby="by-mode-heading">
+              <span class="panel-kicker">04 / BY MODE</span>
+              <h2 id="by-mode-heading">Where you played.</h2>
+              <div class="table-wrap" tabindex="0" role="region" aria-labelledby="by-mode-caption">
+                <table id="by-mode" class="bars-table">
+                  <caption id="by-mode-caption" class="visually-hidden">Battles by mode</caption>
+                  <thead><tr><th scope="col">Mode</th><th scope="col">Battles</th><th scope="col" class="num">Kills</th><th scope="col" class="num">Deaths</th><th scope="col" class="num">Score</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </section>
+            <section class="panel panel-pad" aria-labelledby="by-map-heading">
+              <span class="panel-kicker">05 / BY MAP</span>
+              <h2 id="by-map-heading">Which maps.</h2>
+              <div class="table-wrap" tabindex="0" role="region" aria-labelledby="by-map-caption">
+                <table id="by-map" class="bars-table">
+                  <caption id="by-map-caption" class="visually-hidden">Battles by map</caption>
+                  <thead><tr><th scope="col">Map</th><th scope="col">Battles</th><th scope="col" class="num">Kills</th><th scope="col" class="num">Deaths</th><th scope="col" class="num">Score</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- Battles -->
+      <section id="view-battles" class="view" aria-labelledby="bl-heading" hidden>
+        <div class="page-head">
+          <div>
+            <p class="eyebrow">TELEMETRY / BATTLES</p>
+            <h1 id="bl-heading" tabindex="-1">Every <span>battle.</span></h1>
+            <p id="bl-count" aria-live="polite"></p>
+          </div>
+        </div>
+        <form id="bl-filters" class="panel panel-pad filters" role="search">
+          <label class="field grow">
+            <span>SEARCH MAP, MISSION OR FILE</span>
+            <input id="f-q" type="search" maxlength="100" autocomplete="off" spellcheck="false" />
+          </label>
+          <label class="field">
+            <span>MODE</span>
+            <select id="f-mode"><option value="">All modes</option></select>
+          </label>
+          <label class="field">
+            <span>MAP</span>
+            <select id="f-map"><option value="">All maps</option></select>
+          </label>
+          <label class="field">
+            <span>RESULT, AS RECORDED</span>
+            <select id="f-result">
+              <option value="">Any</option>
+              <option value="success">Win</option>
+              <option value="fail">Lost</option>
+              <option value="none">Not recorded</option>
+            </select>
+          </label>
+        </form>
+        <div class="panel flush">
+          <div class="table-wrap" tabindex="0" role="region" aria-labelledby="bl-caption">
+            <table id="battles-table" class="battles">
+              <caption id="bl-caption" class="visually-hidden">Your battles, newest first</caption>
+              <thead>
+                <tr>
+                  <th scope="col">When</th>
+                  <th scope="col">Map <span class="th-note phone-only">mode · result as recorded</span></th>
+                  <th scope="col" class="wide-only">Mode</th>
+                  <th scope="col" class="wide-only">Result <span class="th-note">as recorded</span></th>
+                  <th scope="col" class="num">Score</th>
+                  <th scope="col" class="num">Kills</th>
+                  <th scope="col" class="num">Deaths</th>
+                  <th scope="col" class="num wide-only">Length</th>
+                  <th scope="col" class="num wide-only">Line-up</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p id="bl-empty" class="empty-row" hidden>No battles match these filters.</p>
+        </div>
+        <div class="pager">
+          <button type="button" id="bl-prev" class="ghost-btn">Newer</button>
+          <span id="bl-page" class="mono"></span>
+          <button type="button" id="bl-next" class="ghost-btn">Older</button>
+        </div>
+      </section>
+
+      <!-- One battle -->
+      <section id="view-battle" class="view" aria-labelledby="bt-heading" hidden>
+        <a class="back" href="#/battles"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg><span>All battles</span></a>
+        <div class="page-head">
+          <div>
+            <p class="eyebrow" id="bt-eyebrow">BATTLE</p>
+            <h1 id="bt-heading" tabindex="-1">Battle</h1>
+            <p id="bt-sub"></p>
+          </div>
+        </div>
+        <div id="bt-body" class="stack">
+          <dl id="bt-facts" class="facts"></dl>
+
+          <section class="panel panel-pad" aria-labelledby="bt-mine-heading">
+            <span class="panel-kicker">01 / YOUR NUMBERS</span>
+            <h2 id="bt-mine-heading">What you did.</h2>
+            <ul id="bt-tiles" class="stat-grid compact" aria-label="Your numbers in this battle"></ul>
+            <details class="table-view">
+              <summary>All counters (game names)</summary>
+              <p class="panel-sub">The replay's own counters for you, by the names the game uses.</p>
+              <div class="table-wrap" tabindex="0" role="region" aria-labelledby="bt-raw-caption">
+                <table id="bt-raw">
+                  <caption id="bt-raw-caption" class="visually-hidden">All your counters, by game name</caption>
+                  <thead><tr><th scope="col">Counter</th><th scope="col" class="num">Value</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </details>
+          </section>
+
+          <section class="panel panel-pad" aria-labelledby="bt-lineup-heading">
+            <span class="panel-kicker">02 / LINE-UP</span>
+            <h2 id="bt-lineup-heading">What you brought.</h2>
+            <ul id="bt-lineup" class="lineup"></ul>
+          </section>
+
+          <div id="bt-teams" class="duo teams"></div>
+
+          <p id="bt-foot" class="foot-note"></p>
+        </div>
+      </section>
+
+      <!-- Vehicles -->
+      <section id="view-vehicles" class="view" aria-labelledby="vh-heading" hidden>
+        <div class="page-head">
+          <div>
+            <p class="eyebrow" id="vh-eyebrow">TELEMETRY / VEHICLES</p>
+            <h1 id="vh-heading" tabindex="-1">Your <span>line-ups.</span></h1>
+          </div>
+        </div>
+        <p id="vh-note" class="banner note">
+          <svg class="ico" aria-hidden="true"><use href="#i-info"/></svg>
+          <span id="vh-note-text"></span>
+        </p>
+        <div class="panel flush">
+          <div class="table-wrap" tabindex="0" role="region" aria-labelledby="vh-caption">
+            <table id="vehicles-table">
+              <caption id="vh-caption" class="visually-hidden">Vehicles in your line-ups</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Vehicle</th>
+                  <th scope="col">Type</th>
+                  <th scope="col" class="num">Battles in your line-up</th>
+                  <th scope="col">Last in a line-up</th>
+                  <th scope="col" class="num">Your score in those battles</th>
+                  <th scope="col" class="num">Kills in battles it was in your line-up</th>
+                  <th scope="col" class="num">Deaths in those battles</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p id="vh-empty" class="empty-row" hidden>No line-ups in this range.</p>
+        </div>
+      </section>
+
+      <!-- Status -->
+      <section id="view-status" class="view" aria-labelledby="st-heading" hidden>
+        <div class="page-head">
+          <div>
+            <p class="eyebrow">TELEMETRY / STATUS</p>
+            <h1 id="st-heading" tabindex="-1">Under the <span>hood.</span></h1>
+            <p>Where TELEMETRY reads from, what it has read, and what it couldn't.</p>
+          </div>
+        </div>
+        <section class="panel panel-pad" aria-labelledby="st-replays-heading">
+          <span class="panel-kicker">01 / REPLAYS</span>
+          <h2 id="st-replays-heading">The replay folder.</h2>
+          <p id="rescan-off" class="panel-sub" hidden></p>
+          <dl id="st-facts" class="facts"></dl>
+        </section>
+
+        <section class="panel panel-pad" aria-labelledby="st-skipped-heading">
+          <span class="panel-kicker">02 / SKIPPED</span>
+          <h2 id="st-skipped-heading">Replays that couldn't be read.</h2>
+          <p id="st-skipped-none" class="panel-sub" hidden>None. Every finished replay has been read.</p>
+          <div class="table-wrap" tabindex="0" role="region" aria-labelledby="st-skipped-caption">
+            <table id="st-skipped">
+              <caption id="st-skipped-caption" class="visually-hidden">Replays that couldn't be read, newest first</caption>
+              <thead><tr><th scope="col">File</th><th scope="col">Why</th><th scope="col">When</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel panel-pad" aria-labelledby="st-export-heading">
+          <span class="panel-kicker">03 / EXPORT</span>
+          <h2 id="st-export-heading">Take your numbers with you.</h2>
+          <p class="panel-sub">Your own numbers for each battle, one row per battle. Nothing about other players.</p>
+          <div class="export-row">
+            <label class="field">
+              <span>WHICH BATTLES</span>
+              <select id="export-range">
+                <option value="all">All battles</option>
+                <option value="30d">Last 30 days</option>
+                <option value="7d">Last 7 days</option>
+                <option value="today">Today</option>
+                <option value="session">Last session</option>
+              </select>
+            </label>
+            <button type="button" id="export-csv" class="ghost-btn"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>Spreadsheet (.csv)</button>
+            <button type="button" id="export-json" class="ghost-btn"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>Data (.json)</button>
+          </div>
+          <p id="export-result" class="panel-sub" role="status" aria-live="polite"></p>
+        </section>
+      </section>
+    </main>
+
+    <footer class="footer"><span>JS SPEC <b>//</b> TELEMETRY · AFTER THE BATTLE, NEVER DURING</span><span><span class="pip small"></span>Reads finished replays only</span></footer>
+  </div>
+</div>
+
+<div id="tooltip" class="tooltip" role="presentation" hidden></div>
+</body>
+</html>

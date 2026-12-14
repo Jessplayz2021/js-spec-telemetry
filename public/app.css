@@ -391,3 +391,4 @@ tbody tr:last-child > * { border-bottom: 0; }
   .line { stroke: CanvasText; }
   .dot, .meter-fill { fill: CanvasText; }
 }
+.map-more { margin-top: 12px; }

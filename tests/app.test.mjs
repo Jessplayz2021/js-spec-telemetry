@@ -8,7 +8,7 @@ import path from 'node:path';
 import { ROOT } from './helpers.mjs';
 import {
   fmtInt, fmtDec, fmtDuration, fmtTotalTime, fmtWhen, whenParts, fmtDay, fmtTime, fmtSpan, sessionWhen, resultText, plural, tidyKey,
-  killsSplit, parseRoute, matchQuery, pageInfo, filenameFrom, rescanText, recordValue, parserNote, inRangeText, recordsSub, RANGES, PAGE_SIZE,
+  killsSplit, parseRoute, matchQuery, pageInfo, filenameFrom, rescanText, recordValue, parserNote, inRangeText, recordsSub, mapRows, mapMoreText, MAP_TOP, RANGES, PAGE_SIZE,
   splitHeadline, quip, heroLine,
 } from '../public/app.js';
 import { niceTicks, compact, xFor, nearestIndex, scaleTops, xLabelIndices } from '../public/chart.js';
@@ -335,4 +335,16 @@ test('records: the line under the heading says which battles are left out', () =
   assert.doesNotMatch(recordsSub(0), /Leaves out/);
   assert.match(recordsSub(1), /Leaves out your 64-player battle,/);
   assert.match(recordsSub(9), /Leaves out your 9 64-player battles, where scores run much higher than normal\.$/);
+});
+
+test('by map: the top 12 most played, with a button for the rest only when there are more', () => {
+  const maps = Array.from({ length: 50 }, (_, i) => ({ map: `Map ${i}`, battles: 50 - i }));
+  assert.equal(MAP_TOP, 12);
+  assert.deepEqual(mapRows(maps, false).map((m) => m.map), maps.slice(0, 12).map((m) => m.map), 'keeps the server\'s order');
+  assert.equal(mapRows(maps, true).length, 50);
+  assert.deepEqual(mapRows(null, false), []);
+  assert.equal(mapMoreText(50, false), 'Show all 50 maps');
+  assert.equal(mapMoreText(50, true), 'Show the top 12');
+  assert.equal(mapMoreText(12, false), '', 'no button when everything fits');
+  assert.equal(mapMoreText(0, false), '');
 });

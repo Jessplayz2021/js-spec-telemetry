@@ -191,6 +191,7 @@ export function fakeBackend({ now = () => Date.now(), count = 140, seed = 7, dem
         perBattle: { score: per(score, list.length), kills: per(kills.total, list.length), deaths: per(deaths, list.length), assists: per(assists, list.length) },
         kd: deaths ? Math.round((kills.total / deaths) * 100) / 100 : null,
         results: { success: list.filter((m) => m.result === 'success').length, fail: list.filter((m) => m.result === 'fail').length, notRecorded: list.filter((m) => m.result === null).length },
+        recordsSkipped: 0,
         records: [
           best('score', 'Best score', (m) => m.me.score),
           best('kills', 'Most kills', (m) => killsOf(m.me)),

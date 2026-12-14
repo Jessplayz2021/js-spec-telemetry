@@ -8,7 +8,7 @@ import path from 'node:path';
 import { ROOT } from './helpers.mjs';
 import {
   fmtInt, fmtDec, fmtDuration, fmtTotalTime, fmtWhen, whenParts, fmtDay, fmtTime, fmtSpan, sessionWhen, resultText, plural, tidyKey,
-  killsSplit, parseRoute, matchQuery, pageInfo, filenameFrom, rescanText, recordValue, parserNote, inRangeText, RANGES, PAGE_SIZE,
+  killsSplit, parseRoute, matchQuery, pageInfo, filenameFrom, rescanText, recordValue, parserNote, inRangeText, recordsSub, RANGES, PAGE_SIZE,
   splitHeadline, quip, heroLine,
 } from '../public/app.js';
 import { niceTicks, compact, xFor, nearestIndex, scaleTops, xLabelIndices } from '../public/chart.js';
@@ -329,4 +329,10 @@ test('records: under an all-time record, the picked range\'s best when it is sma
 test('the overview opens on All, so a week off never empties the page', () => {
   assert.match(code('public', 'app.js'), /ovRange: 'all'/);
   assert.doesNotMatch(code('public', 'app.js'), /ovRange: '(7d|30d|today|session)'/);
+});
+
+test('records: the line under the heading says which battles are left out', () => {
+  assert.doesNotMatch(recordsSub(0), /Leaves out/);
+  assert.match(recordsSub(1), /Leaves out your 64-player battle,/);
+  assert.match(recordsSub(9), /Leaves out your 9 64-player battles, where scores run much higher than normal\.$/);
 });

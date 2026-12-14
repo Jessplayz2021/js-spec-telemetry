@@ -293,6 +293,7 @@ tbody tr:last-child > * { border-bottom: 0; }
 .rec-label { font-size: 9.5px; letter-spacing: 0.12em; font-weight: 740; color: #a3a8ab; }
 .rec-value { font-family: var(--mono); font-size: 22px; font-weight: 650; letter-spacing: -0.02em; }
 .rec-meta { font-size: 11px; color: var(--faint); }
+.rec-range { font-size: 11px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 4px; margin-top: 2px; }
 
 .facts { display: grid; gap: 12px 18px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .panel .facts { margin-top: 14px; }

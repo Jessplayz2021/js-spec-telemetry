@@ -122,7 +122,7 @@ test('overview: K/D is null with no deaths; an empty range is empty with nulls, 
   assert.deepEqual(e.perBattle, { score: null, kills: null, deaths: null, assists: null });
   assert.equal(e.kd, null);
   assert.equal(e.from, null);
-  assert.deepEqual(e.records, []);
+  assert.deepEqual(e.records.map((r) => [r.key, r.value, r.inRange]), [['kills', 2, undefined], ['airKills', 2, undefined], ['longest', 600, undefined]], 'records are all-time even when the range is empty');
   assert.equal(e.sessions.length, 1, 'sessions are listed whatever the range');
   assert.deepEqual(jsonSafe(e), []);
   const none = overview([], 'session', T0 * 1000);
@@ -221,4 +221,25 @@ test('labels: maps from readable locNames or tidied levels; modes only named whe
   assert.equal(vehicleLabel('ussr_pantsyr_s1'), 'USSR Pantsyr S1');
   assert.equal(vehicleLabel(''), 'Unknown vehicle');
   assert.equal(modeLabel('__proto__'), 'Proto');
+});
+
+test('records are your best ever whatever the range, with the range\'s own best underneath when smaller (the "4,788 is my best?" mix-up)', () => {
+  const old = battle({ start: T0 - 40 * 86400, map: 'Honolulu', played: 1800, raw: { score: 9563, kills: 25, deaths: 1 } });
+  const recent = battle({ start: T0, map: 'Soviet Range', played: 900, raw: { score: 4788, kills: 6, deaths: 2 } });
+  const recentAssists = battle({ start: T0 + 3600, raw: { score: 100, assists: 5, deaths: 1 } });
+  const all = [old, recent, recentAssists];
+  const week = overview(all, '7d', (T0 + 7200) * 1000);
+  const rec = Object.fromEntries(week.records.map((r) => [r.key, r]));
+  assert.equal(rec.score.value, 9563, 'the record is the best ever, not the best this week');
+  assert.equal(rec.score.map, 'Honolulu');
+  assert.deepEqual(rec.score.inRange, { value: 4788, matchId: recent.id, startTime: recent.startTime, map: 'Soviet Range' });
+  assert.equal(rec.kills.value, 25);
+  assert.equal(rec.kills.inRange.value, 6);
+  assert.equal(rec.longest.value, 1800);
+  assert.equal(rec.longest.inRange.value, 900);
+  assert.equal(rec.assists.inRange, undefined, 'nothing underneath when the range holds the best ever');
+  const ever = overview(all, 'all', (T0 + 7200) * 1000);
+  assert.deepEqual(ever.records, week.records.map(({ inRange, ...r }) => r), 'same records on every range');
+  assert.ok(ever.records.every((r) => !('inRange' in r)), 'never on "all"');
+  assert.deepEqual(JSON.parse(JSON.stringify(week)), week);
 });

@@ -8,7 +8,7 @@ import path from 'node:path';
 import { ROOT } from './helpers.mjs';
 import {
   fmtInt, fmtDec, fmtDuration, fmtTotalTime, fmtWhen, whenParts, fmtDay, fmtTime, fmtSpan, resultText, plural, tidyKey,
-  killsSplit, parseRoute, matchQuery, pageInfo, filenameFrom, rescanText, recordValue, parserNote, RANGES, PAGE_SIZE,
+  killsSplit, parseRoute, matchQuery, pageInfo, filenameFrom, rescanText, recordValue, parserNote, inRangeText, RANGES, PAGE_SIZE,
   splitHeadline, quip, heroLine,
 } from '../public/app.js';
 import { niceTicks, compact, xFor, nearestIndex, scaleTops, xLabelIndices } from '../public/chart.js';
@@ -315,4 +315,10 @@ test('headlines, quips and the hero line use only what the replay records', () =
   assert.match(heroLine(null), /No battles yet/);
   // Never a word about winning: the result's meaning isn't confirmed.
   for (const [k, d] of [[0, 0], [5, 0], [0, 5], [6, 1], [3, 2], [2, 2], [1, 4]]) assert.doesNotMatch(quip(k, d), /win|won|lost|victory|defeat/i);
+});
+
+test('records: under an all-time record, the picked range\'s best when it is smaller', () => {
+  assert.match(inRangeText({ unit: 'count', value: 9563, inRange: { value: 4788, map: 'Soviet Range', startTime: 1792795140 } }, 'Last 7 days'), /^Last 7 days: 4,788 · Soviet Range · /);
+  assert.match(inRangeText({ unit: 'seconds', value: 1860, inRange: { value: 900, map: 'Honolulu', startTime: 1792795140 } }, 'Today'), /^Today: 15m 00s/);
+  assert.equal(inRangeText({ unit: 'count', value: 5 }, 'Today'), '');
 });

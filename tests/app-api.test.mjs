@@ -35,7 +35,10 @@ test('the page\'s session: token, then reads with it', async (t) => {
     assert.deepEqual(keys(o.json.totals.kills), [...KILLS].sort());
     for (const p of o.json.trend) assert.deepEqual(keys(p), ['deaths', 'kills', 'map', 'matchId', 'score', 'startTime']);
     for (let i = 1; i < o.json.trend.length; i++) assert.ok(o.json.trend[i].startTime >= o.json.trend[i - 1].startTime, 'trend is chronological');
-    for (const r of o.json.records) assert.deepEqual(keys(r), ['key', 'label', 'map', 'matchId', 'startTime', 'unit', 'value']);
+    for (const r of o.json.records) {
+      assert.deepEqual(keys(r).filter((k) => k !== 'inRange'), ['key', 'label', 'map', 'matchId', 'startTime', 'unit', 'value']);
+      if (r.inRange) assert.ok(range !== 'all' && r.inRange.value < r.value, 'inRange only on a shorter range, and only when smaller');
+    }
     assert.ok(o.json.sessions.length <= 10);
   }
   const list = await request(port, { path: `/api/matches?${matchQuery({ result: 'none' })}`, headers: h });

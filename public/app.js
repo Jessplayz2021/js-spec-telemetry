@@ -173,6 +173,13 @@ export function recordValue(record) {
   return record?.unit === 'seconds' ? fmtDuration(record.value) : fmtInt(record?.value);
 }
 
+/** Under an all-time record when a shorter range is picked: that range's best, when it's smaller. */
+export function inRangeText(record, label) {
+  const w = record?.inRange;
+  if (!w) return '';
+  return `${label}: ${recordValue({ unit: record.unit, value: w.value })} · ${w.map} · ${fmtDay(w.startTime)}`;
+}
+
 /** The footer note under a battle: the parser version and anything it didn't understand. */
 export function parserNote(parserVersion, unknownParts) {
   const read = `Read by parser ${parserVersion || 'version unknown'}.`;
@@ -493,7 +500,8 @@ function main() {
       el('a', { href: `#/battle/${r.matchId}`, class: 'record' },
         el('span', { class: 'rec-label', text: r.label.toUpperCase() }),
         el('strong', { class: 'rec-value', text: recordValue(r) }),
-        el('span', { class: 'rec-meta', text: `${r.map} · ${fmtWhen(r.startTime)}` })))) : [el('li', { class: 'muted', text: 'No records yet.' })]));
+        el('span', { class: 'rec-meta', text: `${r.map} · ${fmtWhen(r.startTime)}` }),
+        r.inRange ? el('span', { class: 'rec-range', text: inRangeText(r, data.label) }) : null))) : [el('li', { class: 'muted', text: 'No records yet.' })]));
 
     // By mode, by map
     const groupRows = (tbody, items, name) => {

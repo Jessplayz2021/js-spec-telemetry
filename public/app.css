@@ -259,6 +259,9 @@ table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th, td { padding: 10px 12px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--line-faint); }
 thead th { font-size: 10px; font-weight: 740; letter-spacing: 0.1em; text-transform: uppercase; color: #9a9fa2; white-space: nowrap; }
 tbody th { font-weight: 600; }
+#sessions .when-line { display: block; white-space: nowrap; }
+#sessions .when-line + .when-line { font-weight: 400; color: var(--muted); font-size: 12px; }
+#sessions abbr { text-decoration: none; }
 tbody tr:last-child > * { border-bottom: 0; }
 .num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .when { white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }

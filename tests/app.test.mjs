@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './helpers.mjs';
 import {
-  fmtInt, fmtDec, fmtDuration, fmtTotalTime, fmtWhen, whenParts, fmtDay, fmtTime, fmtSpan, resultText, plural, tidyKey,
+  fmtInt, fmtDec, fmtDuration, fmtTotalTime, fmtWhen, whenParts, fmtDay, fmtTime, fmtSpan, sessionWhen, resultText, plural, tidyKey,
   killsSplit, parseRoute, matchQuery, pageInfo, filenameFrom, rescanText, recordValue, parserNote, inRangeText, RANGES, PAGE_SIZE,
   splitHeadline, quip, heroLine,
 } from '../public/app.js';
@@ -61,6 +61,9 @@ test('spans: one day, several days, one moment', () => {
   assert.equal(fmtSpan(WINTER - 6 * 86400, WINTER), '8 Dec to 14 Dec');
   assert.equal(fmtSpan(WINTER, WINTER), '14 Dec, 21:40');
   assert.equal(fmtSpan(null, WINTER), '–');
+  assert.deepEqual(sessionWhen(WINTER - 3600, WINTER), ['14 Dec', '20:40 to 21:40']);
+  assert.deepEqual(sessionWhen(WINTER, WINTER), ['14 Dec', '21:40']);
+  assert.deepEqual(sessionWhen(null, WINTER), ['–', '']);
 });
 
 test('the result is the replay\'s own, and a missing one is never a loss', () => {

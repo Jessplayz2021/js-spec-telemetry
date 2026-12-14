@@ -175,7 +175,10 @@ type Overview = {
                                               // chronological, at most the last 200 in range
   byMode: Array<{ mode: string, label: string, battles: number, kills: number, deaths: number, score: number }>,
   byMap: Array<{ map: string, battles: number, kills: number, deaths: number, score: number }>,
-  sessions: Array<{ from: number, to: number, battles: number, kills: number, deaths: number, score: number }>,
+  sessions: Array<{ from: number, to: number, battles: number, kills: number, deaths: number, score: number,
+                    bestScore: number | null, avgScore: number | null }>,
+                                              // kills, deaths, score: totals for the session; bestScore: your
+                                              // best single battle; avgScore: score / your battles, rounded
                                               // most recent first, at most 10, whatever the range
   empty: boolean,                             // true when no battles in range
 }

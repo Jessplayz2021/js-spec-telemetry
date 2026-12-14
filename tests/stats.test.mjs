@@ -259,3 +259,20 @@ test('records: most kills and most air (or ground) kills from the same battle sh
   assert.deepEqual(m.records.filter((r) => /Kills$|^kills$/.test(r.key)).map((r) => [r.key, r.label, r.value]),
     [['kills', 'Most kills', 80], ['groundKills', 'Most ground kills', 46], ['airKills', 'Most air kills', 72]], 'mixed kills keep every card');
 });
+
+test('sessions: best and average score per battle beside the totals, so a session never out-scores a record', () => {
+  const list = [
+    battle({ start: T0, raw: { score: 9563, kills: 10, deaths: 1 } }),
+    battle({ start: T0 + 900, raw: { score: 4000, kills: 2, deaths: 3 } }),
+    battle({ start: T0 + 1800, raw: { score: 2000, kills: 1, deaths: 1 } }),
+    battle({ start: T0 + 2700, me: false }),
+  ];
+  const [s] = overview(list, 'all', (T0 + 4 * H) * 1000).sessions;
+  assert.equal(s.battles, 4);
+  assert.equal(s.score, 15563, 'the total stays in the API');
+  assert.equal(s.bestScore, 9563);
+  assert.equal(s.avgScore, 5188, 'averaged over the battles you were in');
+  const [none] = overview([battle({ start: T0, me: false })], 'all', (T0 + H) * 1000).sessions;
+  assert.equal(none.bestScore, null);
+  assert.equal(none.avgScore, null);
+});

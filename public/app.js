@@ -101,6 +101,12 @@ export function fmtSpan(from, to) {
   return `${fmtDay(from)} to ${fmtDay(to)}`;
 }
 
+/** A session's when, as two short lines for a narrow table: the day it started, then the times. */
+export function sessionWhen(from, to) {
+  if (!isNum(from)) return [DASH, ''];
+  return [fmtDay(from), isNum(to) && to !== from ? `${fmtTime(from)} to ${fmtTime(to)}` : fmtTime(from)];
+}
+
 /** The replay's own result, in words. Its meaning isn't confirmed, so the page always says "as recorded". */
 export function resultText(result) {
   if (result === 'success') return 'Win';
@@ -516,8 +522,8 @@ function main() {
 
     // Sessions
     $('sessions').tBodies[0].replaceChildren(...data.sessions.map((s) => el('tr', {},
-      el('th', { scope: 'row', text: fmtSpan(s.from, s.to) }),
-      numCell(fmtInt(s.battles)), numCell(fmtInt(s.kills)), numCell(fmtInt(s.deaths)), numCell(fmtInt(s.score)))));
+      el('th', { scope: 'row' }, ...sessionWhen(s.from, s.to).map((t) => el('span', { class: 'when-line', text: t }))),
+      numCell(fmtInt(s.battles)), numCell(fmtInt(s.kills)), numCell(fmtInt(s.deaths)), numCell(fmtInt(s.bestScore)), numCell(fmtInt(s.avgScore)))));
   }
 
   /** The hero sentence with the numbers in mono: "6 kills, 1 death on Golden Quarry. Not bad." */

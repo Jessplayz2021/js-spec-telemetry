@@ -203,7 +203,7 @@ export function fakeBackend({ now = () => Date.now(), count = 140, seed = 7, dem
         trend: list.slice(-200).map((m) => ({ matchId: m.id, startTime: m.startTime, map: m.map, score: m.me.score, kills: killsOf(m.me), deaths: m.me.deaths })),
         byMode: groupBy(list, (m) => m.mode).map(([mode, ms]) => ({ mode, label: ms[0].modeLabel, ...agg(ms) })).sort((a, b) => b.battles - a.battles),
         byMap: groupBy(list, (m) => m.map).map(([map, ms]) => ({ map, ...agg(ms) })).sort((a, b) => b.battles - a.battles),
-        sessions: sessionsOf(chrono).reverse().slice(0, 10).map((ms) => ({ from: ms[0].startTime, to: end(ms.at(-1)), ...agg(ms) })),
+        sessions: sessionsOf(chrono).reverse().slice(0, 10).map((ms) => ({ from: ms[0].startTime, to: end(ms.at(-1)), ...agg(ms), bestScore: Math.max(...ms.map((m) => m.me.score)), avgScore: Math.round(sum(ms, (m) => m.me.score) / ms.length) })),
         empty: list.length === 0,
       };
     },

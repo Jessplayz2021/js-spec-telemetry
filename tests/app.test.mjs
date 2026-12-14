@@ -322,3 +322,8 @@ test('records: under an all-time record, the picked range\'s best when it is sma
   assert.match(inRangeText({ unit: 'seconds', value: 1860, inRange: { value: 900, map: 'Honolulu', startTime: 1792795140 } }, 'Today'), /^Today: 15m 00s/);
   assert.equal(inRangeText({ unit: 'count', value: 5 }, 'Today'), '');
 });
+
+test('the overview opens on All, so a week off never empties the page', () => {
+  assert.match(code('public', 'app.js'), /ovRange: 'all'/);
+  assert.doesNotMatch(code('public', 'app.js'), /ovRange: '(7d|30d|today|session)'/);
+});

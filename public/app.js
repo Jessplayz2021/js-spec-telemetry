@@ -248,7 +248,7 @@ function main() {
     from: 'pc',
     ended: false,
     route: { view: 'overview' },
-    ovRange: '7d',
+    ovRange: 'all', // opens on everything, so a week off never empties the page
     vhRange: 'all',
     filters: { q: '', mode: '', map: '', result: '', offset: 0 },
     filterOptions: false,

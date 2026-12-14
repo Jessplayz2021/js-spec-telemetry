@@ -8,7 +8,7 @@ import path from 'node:path';
 import { ROOT } from './helpers.mjs';
 import {
   fmtInt, fmtDec, fmtDuration, fmtTotalTime, fmtWhen, whenParts, fmtDay, fmtTime, fmtSpan, resultText, plural, tidyKey,
-  killsSplit, parseRoute, matchQuery, pageInfo, filenameFrom, rescanText, recordValue, parserNote, RANGES, PAGE_SIZE,
+  killsSplit, parseRoute, matchQuery, pageInfo, filenameFrom, rescanText, recordValue, parserNote, recordsHeading, allTimeText, RANGES, PAGE_SIZE,
   splitHeadline, quip, heroLine,
 } from '../public/app.js';
 import { niceTicks, compact, xFor, nearestIndex, scaleTops, xLabelIndices } from '../public/chart.js';
@@ -315,4 +315,12 @@ test('headlines, quips and the hero line use only what the replay records', () =
   assert.match(heroLine(null), /No battles yet/);
   // Never a word about winning: the result's meaning isn't confirmed.
   for (const [k, d] of [[0, 0], [5, 0], [0, 5], [6, 1], [3, 2], [2, 2], [1, 4]]) assert.doesNotMatch(quip(k, d), /win|won|lost|victory|defeat/i);
+});
+
+test('records: the heading names the range, and a bigger all-time best is shown under a record', () => {
+  assert.equal(recordsHeading('7d', 'Last 7 days'), 'Your best: last 7 days.');
+  assert.equal(recordsHeading('all', 'All battles'), 'Your best ever.');
+  assert.match(allTimeText({ unit: 'count', value: 4788, allTime: { value: 9563, map: 'Honolulu', startTime: 1792795140 } }), /^All-time best: 9,563 · Honolulu · /);
+  assert.match(allTimeText({ unit: 'seconds', value: 900, allTime: { value: 1860, map: 'Honolulu', startTime: 1792795140 } }), /^All-time best: 31m 00s/);
+  assert.equal(allTimeText({ unit: 'count', value: 5 }), '');
 });

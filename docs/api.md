@@ -163,7 +163,9 @@ type Overview = {
   perBattle: { score: number | null, kills: number | null, deaths: number | null, assists: number | null },
   kd: number | null,                          // kills.total / deaths; null when deaths is 0
   results: { success: number, fail: number, notRecorded: number },
-  records: Array<{ key: string, label: string, unit: 'count' | 'seconds', value: number, matchId: number, startTime: number, map: string }>,
+  records: Array<{ key: string, label: string, unit: 'count' | 'seconds', value: number, matchId: number, startTime: number, map: string,
+                   allTime?: { value: number, matchId: number, startTime: number, map: string } }>,
+                                              // allTime: only when range isn't 'all' and your best ever is bigger
                                               // best score, most kills, most ground kills, most air kills,
                                               // most assists, most captures, longest battle (in range)
   trend: Array<{ matchId: number, startTime: number, map: string, score: number, kills: number, deaths: number }>,

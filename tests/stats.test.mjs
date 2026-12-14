@@ -253,11 +253,11 @@ test('records: most kills and most air (or ground) kills from the same battle sh
   assert.ok(keys.includes('groundKills'), 'a different battle stays');
   const kills = o.records.find((r) => r.key === 'kills');
   assert.equal(kills.value, 72);
-  assert.equal(kills.label, 'Most kills, all air');
+  assert.equal(kills.label, 'Most kills in one battle, all air');
   const mixed = battle({ start: T0 + 7200, raw: { kills: 40, groundKills: 40, deaths: 1 } });
   const m = overview([air, ground, mixed], 'all', (T0 + 9000) * 1000);
   assert.deepEqual(m.records.filter((r) => /Kills$|^kills$/.test(r.key)).map((r) => [r.key, r.label, r.value]),
-    [['kills', 'Most kills', 80], ['groundKills', 'Most ground kills', 46], ['airKills', 'Most air kills', 72]], 'mixed kills keep every card');
+    [['kills', 'Most kills in one battle', 80], ['groundKills', 'Most ground kills in one battle', 46], ['airKills', 'Most air kills in one battle', 72]], 'mixed kills keep every card');
 });
 
 test('sessions: best and average score per battle beside the totals, so a session never out-scores a record', () => {

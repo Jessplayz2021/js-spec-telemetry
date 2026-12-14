@@ -179,6 +179,21 @@ export function recordValue(record) {
   return record?.unit === 'seconds' ? fmtDuration(record.value) : fmtInt(record?.value);
 }
 
+/** How many maps "By map" shows before "Show all". */
+export const MAP_TOP = 12;
+
+/** The "By map" rows to show: the top MAP_TOP (most played first, as the server sends them), or all. */
+export function mapRows(items, all) {
+  const list = Array.isArray(items) ? items : [];
+  return all ? list : list.slice(0, MAP_TOP);
+}
+
+/** The "By map" button's words, or '' when every map already fits. */
+export function mapMoreText(total, all) {
+  if (!(total > MAP_TOP)) return '';
+  return all ? `Show the top ${MAP_TOP}` : `Show all ${fmtInt(total)} maps`;
+}
+
 /** The line under the records heading, saying which battles records leave out. */
 export function recordsSub(skipped) {
   const base = 'Across every battle, whatever the range. Pick a shorter range to see its best underneath.';
@@ -254,6 +269,7 @@ class ApiError extends Error {
 }
 
 function main() {
+  let renderMaps = () => {};
   const state = {
     token: null,
     canWrite: false,
@@ -268,6 +284,8 @@ function main() {
     chart: null,
     seq: 0,
     lastBattles: null,
+    mapsAll: false,
+    byMap: [],
   };
 
   // ----- talking to TELEMETRY -----
@@ -526,7 +544,15 @@ function main() {
         numCell(fmtInt(x.kills)), numCell(fmtInt(x.deaths)), numCell(fmtInt(x.score)))));
     };
     groupRows($('by-mode').tBodies[0], data.byMode, (x) => x.label || tidyKey(x.mode));
-    groupRows($('by-map').tBodies[0], data.byMap, (x) => x.map);
+    state.byMap = data.byMap;
+    renderMaps = () => {
+      groupRows($('by-map').tBodies[0], mapRows(state.byMap, state.mapsAll), (x) => x.map);
+      const more = $('by-map-more');
+      more.textContent = mapMoreText(state.byMap.length, state.mapsAll);
+      more.hidden = !more.textContent;
+      more.setAttribute('aria-expanded', state.mapsAll ? 'true' : 'false');
+    };
+    renderMaps();
 
     // Sessions
     $('sessions').tBodies[0].replaceChildren(...data.sessions.map((s) => el('tr', {},
@@ -811,6 +837,7 @@ function main() {
     const seq = ++state.seq;
     (state.route.view === 'vehicles' ? renderVehicles(seq) : renderOverview(seq)).catch(failed);
   });
+  $('by-map-more').addEventListener('click', () => { state.mapsAll = !state.mapsAll; renderMaps(); });
   $('reload').addEventListener('click', () => location.reload());
   $('rescan').addEventListener('click', doRescan);
   $('export-csv').addEventListener('click', () => doExport('csv'));

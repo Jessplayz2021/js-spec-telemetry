@@ -164,10 +164,11 @@ type Overview = {
   kd: number | null,                          // kills.total / deaths; null when deaths is 0
   results: { success: number, fail: number, notRecorded: number },
   records: Array<{ key: string, label: string, unit: 'count' | 'seconds', value: number, matchId: number, startTime: number, map: string,
-                   allTime?: { value: number, matchId: number, startTime: number, map: string } }>,
-                                              // allTime: only when range isn't 'all' and your best ever is bigger
-                                              // best score, most kills, most ground kills, most air kills,
-                                              // most assists, most captures, longest battle (in range)
+                   inRange?: { value: number, matchId: number, startTime: number, map: string } }>,
+                                              // always over ALL battles, whatever the range: best score, most
+                                              // kills, most ground kills, most air kills, most assists, most
+                                              // captures, longest battle. inRange: only when range isn't 'all'
+                                              // and the best inside the range is a smaller one
   trend: Array<{ matchId: number, startTime: number, map: string, score: number, kills: number, deaths: number }>,
                                               // chronological, at most the last 200 in range
   byMode: Array<{ mode: string, label: string, battles: number, kills: number, deaths: number, score: number }>,

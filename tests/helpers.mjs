@@ -41,7 +41,8 @@ export function request(port, { method = 'GET', path: p = '/', headers = {}, bod
     const data = body === undefined ? null : typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body);
     const all = { host: `127.0.0.1:${port}`, ...headers, ...(data !== null ? { 'content-length': Buffer.byteLength(data) } : {}) };
     for (const k of Object.keys(all)) if (all[k] === undefined) delete all[k];
-    const req = http.request({ host: '127.0.0.1', port, method, path: p, headers: all, setHost: false }, (res) => {
+    // A new test can reuse a port while Node 22 still has the previous server's socket pooled.
+    const req = http.request({ host: '127.0.0.1', port, method, path: p, headers: all, setHost: false, agent: false }, (res) => {
       const chunks = [];
       res.on('data', (d) => chunks.push(d));
       res.on('end', () => {

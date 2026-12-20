@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createBackend } from '../lib/backend.mjs';
+import { openStore } from '../lib/store.mjs';
 import { PARSER_VERSION } from '../lib/wrpl.js';
 import { makeReplay, defaultPlayers, tempDir, fakeClock, quietLog, jsonSafe, START } from './fixtures.mjs';
 
@@ -193,6 +194,29 @@ test('a missing folder is not an error: it starts working when the folder appear
   st = be.status();
   assert.equal(st.folderFound, true);
   assert.equal(st.battles, 1);
+});
+
+test('the store reports its lifetime and closes the SQLite connection exactly once', () => {
+  const store = openStore(':memory:');
+  try {
+    assert.equal(store.isOpen, true);
+    assert.equal(store.counts().battles, 0);
+  } finally {
+    store.close();
+  }
+  assert.equal(store.isOpen, false);
+  assert.throws(() => store.db.prepare('SELECT 1'), { code: 'ERR_INVALID_STATE' });
+  store.close();
+});
+
+test('status works immediately after start without a replay folder', async (t) => {
+  const be = await createBackend({ dbFile: ':memory:', replaysDir: null, watch: false });
+  t.after(() => be.stop());
+  assert.throws(() => be.status(), /not running/);
+  await be.start();
+  assert.equal(be.status().battles, 0);
+  await be.stop();
+  assert.throws(() => be.status(), /not running/);
 });
 
 test('the database keeps battles across restarts and does not read finished files again', async (t) => {

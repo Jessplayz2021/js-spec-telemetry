@@ -31,6 +31,10 @@ TELEMETRY can only read battles the game saved, so keep the game's automatic rep
 | `PORT` | 4195 (demo 4205) | always on 127.0.0.1 only |
 | `TELEMETRY_DEMO=1` | off | same as `--demo` |
 
+**[Back up and restore your battles](docs/recovery.md)** before changing PCs or updating.
+SQLite can keep recent battles in a separate log. Copying just the open database can
+miss those battles, and the game may already have removed the original replays.
+
 ## What it shows
 
 | View | |

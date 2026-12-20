@@ -108,6 +108,9 @@ and Battles, with nothing about other players.
 ## Developing
 
 - `npm test` runs every test (no real replays needed: fixtures are synthetic).
+- When changing SQLite handling, run `node --test tests/backend.test.mjs` with Node 22.13
+  and a current release. Node 22.13 and 22.14 lack `DatabaseSync.isOpen`, so the store
+  tracks when it closes the connection. Use `store.close()` to release it.
 - `TELEMETRY_REAL_REPLAYS=<folder> npm test` also imports a real folder into memory and checks
   only aggregates (it prints counts, never names).
 - `docs/api.md` is the contract between the backend (`lib/backend.mjs`), the server

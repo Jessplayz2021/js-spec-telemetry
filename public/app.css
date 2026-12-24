@@ -392,3 +392,12 @@ tbody tr:last-child > * { border-bottom: 0; }
   .dot, .meter-fill { fill: CanvasText; }
 }
 .map-more { margin-top: 12px; }
+
+/* Latest session stays separate from the totals for the chosen range. */
+#report { margin-bottom: 18px; border-top: 2px solid var(--accent); }
+#report-summary, #report-detail { line-height: 1.55; }
+#report-detail { margin: 14px 0; }
+#report .export-row { align-items: center; }
+#report .stat-value { overflow-wrap: anywhere; }
+#report .field { max-width: 100%; }
+#report .field select { max-width: 100%; }

@@ -179,11 +179,22 @@ type Overview = {
   byMode: Array<{ mode: string, label: string, battles: number, kills: number, deaths: number, score: number }>,
   byMap: Array<{ map: string, battles: number, kills: number, deaths: number, score: number }>,
   sessions: Array<{ from: number, to: number, battles: number, kills: number, deaths: number, score: number,
-                    bestScore: number | null, avgScore: number | null }>,
+                    bestScore: number | null, avgScore: number | null, report: SessionReport }>,
                                               // kills, deaths, score: totals for the session; bestScore: your
                                               // best single battle; avgScore: score / your battles, rounded
                                               // most recent first, at most 10, whatever the range
   empty: boolean,                             // true when no battles in range
+}
+
+// Totals in this report are null if any battle lacks a required field.
+// Rates are rounded to 2 decimal places. K/D is null at zero deaths.
+// Results count every battle and describe only the replay's recorded status.
+type SessionReport = {
+  settled: boolean | null, // > 45 minutes since the last end, null if duration unknown
+  played: number | null,   // sum of battle durations in seconds
+  results: { success: number, fail: number, notRecorded: number },
+  kills: number | null, deaths: number | null, assists: number | null, captures: number | null,
+  kd: number | null, killsPerBattle: number | null, scorePerBattle: number | null, assistsPerBattle: number | null,
 }
 
 type MatchList = { total: number, limit: number, offset: number, items: MatchRow[] }

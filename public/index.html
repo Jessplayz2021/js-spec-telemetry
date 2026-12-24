@@ -102,6 +102,22 @@
           <p>Pick a longer range, or go and play one: TELEMETRY reads each replay once the game has finished writing it.</p>
         </div>
 
+        <section id="report" class="panel panel-pad" aria-labelledby="report-heading" hidden>
+          <div class="panel-title-row">
+            <div><span class="panel-kicker">AFTER THE BATTLE / LAST TEN SESSIONS</span>
+              <h2 id="report-heading">Session report.</h2>
+            </div>
+            <label class="field"><span>SESSION · UK TIME</span><select id="report-select"></select></label>
+          </div>
+          <p id="report-summary"></p>
+          <ul class="stat-grid compact" id="report-stats"></ul>
+          <p class="panel-sub" id="report-detail"></p>
+          <div class="export-row">
+            <button type="button" class="ghost-btn" id="report-save">Download report (.txt)</button>
+            <p class="panel-note" id="report-note"></p>
+          </div>
+        </section>
+
         <div id="ov-body" class="stack">
           <ul id="tiles" class="stat-grid" aria-label="Totals for this range"></ul>
 

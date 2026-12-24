@@ -243,6 +243,42 @@ export function heroLine(match) {
   return `${plural(kills.total, 'kill')}, ${plural(deaths, 'death')} on ${map}. ${quip(kills.total, deaths)}`;
 }
 
+// Keep the downloadable summary independent of record identifiers, names and paths.
+// The immediately older session is the only comparison, even if values are missing.
+export function reportLines(session, previous, demo = false) {
+  const r = session.report;
+  const when = (s) => londonFormat({ dateStyle: 'medium', timeStyle: 'short' }).format(new Date(s.from * 1000));
+  const stage = r.settled === null ? 'Duration unknown' : r.settled ? 'Session complete' : 'Provisional · 45-minute window still open';
+  const summary = [
+    demo ? 'DEMO' : null, stage, plural(session.battles, 'battle'),
+    isNum(r.played) ? fmtDuration(r.played) + ' played' : null,
+  ].filter(Boolean).join(' · ');
+  const metrics = [
+    ['Score / battle', 'scorePerBattle'],
+    ['Kills / battle', 'killsPerBattle'],
+    ['Assists / battle', 'assistsPerBattle'],
+    ['K/D', 'kd'],
+  ].map(([label, key]) => {
+    const before = previous?.report?.[key];
+    const value = r[key];
+    const change = isNum(value) && isNum(before) ? Math.round((value - before) * 100) / 100 : null;
+    const delta = change === null ? 'No comparison' : change === 0 ? 'Unchanged' : (change > 0 ? '+' : '') + fmtDec(change, 2);
+    return { label, value: fmtDec(value, 2), delta };
+  });
+  const outcomes = r.results;
+  const totals = [
+    `Kills ${fmtInt(r.kills)} · Deaths ${fmtInt(r.deaths)} · Assists ${fmtInt(r.assists)} · Captures ${fmtInt(r.captures)}.`,
+    `Results as the replay records it: ${outcomes.success} Win · ${outcomes.fail} Lost · ${outcomes.notRecorded} not recorded.`,
+  ].join('  ');
+  const comparison = previous
+    ? 'Changes against the session starting ' + when(previous) + ' UK time.'
+    : 'No earlier session in this list.';
+  const note = comparison + ' A dash means at least one counter is missing or the ratio has no deaths.';
+  const text = ['JS SPEC // TELEMETRY', 'Session starting ' + when(session) + ' UK time', summary, totals, '',
+    ...metrics.map((m) => m.label + '  ' + m.value + '  (' + m.delta + ')'), '', note, ''].join('\n');
+  return { summary, metrics, totals, note, text };
+}
+
 // ---------- browser ----------
 
 function el(tag, props = {}, ...kids) {
@@ -449,6 +485,42 @@ function main() {
 
   // ----- overview -----
 
+  let reports = [];
+  let pinnedStart = null;
+
+  function showReport() {
+    const index = $('report-select').selectedIndex;
+    if (!reports[index]) return;
+    const lines = reportLines(reports[index], reports[index + 1], state.demo);
+    $('report-summary').textContent = lines.summary;
+    $('report-stats').replaceChildren(...lines.metrics.map((m) => statCard(m.label.toUpperCase(), null, m.value, m.delta)));
+    $('report-detail').textContent = lines.totals;
+    $('report-note').textContent = lines.note;
+    $('report-save').onclick = () => {
+      if (state.ended) return;
+      const file = new Blob([lines.text], { type: 'text/plain;charset=utf-8' });
+      downloadBlob(file, 'telemetry-session-' + reports[index].from + '.txt');
+    };
+  }
+
+  function renderReports(sessions) {
+    reports = sessions.filter((s) => s.report);
+    $('report').hidden = reports.length === 0;
+    const select = $('report-select');
+    select.replaceChildren(...reports.map((s, i) => el('option', {
+      value: String(s.from), text: (i === 0 ? 'Latest · ' : '') + fmtWhen(s.from),
+    })));
+    if (pinnedStart !== null && reports.some((s) => s.from === pinnedStart)) select.value = String(pinnedStart);
+    else pinnedStart = null;
+    showReport();
+  }
+
+  $('report-select').addEventListener('change', () => {
+    const index = $('report-select').selectedIndex;
+    pinnedStart = index > 0 ? reports[index].from : null;
+    showReport();
+  });
+
   async function renderOverview(seq) {
     const body = $('ov-body');
     body.classList.add('loading');
@@ -485,6 +557,8 @@ function main() {
     open.hidden = !lastBattle;
     if (lastBattle) open.href = `#/battle/${lastBattle.id}`;
 
+    renderReports(data.sessions);
+    if (data.range === 'all') state.lastBattles = data.battles;
     $('ov-empty').hidden = !data.empty;
     body.hidden = data.empty;
     if (data.empty) {
@@ -808,21 +882,25 @@ function main() {
     }
   }
 
+  function downloadBlob(blob, download) {
+    const url = URL.createObjectURL(blob);
+    const a = el('a', { href: url, download });
+    a.hidden = true;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  }
+
   async function doExport(format) {
     const range = $('export-range').value;
     const out = $('export-result');
     out.textContent = 'Preparing the file…';
     try {
       const res = await api(`/api/export?format=${format}&range=${encodeURIComponent(range)}`, { raw: true });
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = el('a', { href: url, download: filenameFrom(res.headers.get('content-disposition'), `telemetry-${range}.${format}`) });
-      a.hidden = true;
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 30_000);
-      out.textContent = `Saved ${a.download}.`;
+      const filename = filenameFrom(res.headers.get('content-disposition'), `telemetry-${range}.${format}`);
+      downloadBlob(await res.blob(), filename);
+      out.textContent = `Saved ${filename}.`;
     } catch (err) {
       if (err.code !== 'session') out.textContent = `The export didn't work: ${err.message}`;
     }
@@ -857,6 +935,30 @@ function main() {
     $('rescan-result').hidden = true;
     route();
   });
+
+  // If Overview stays visible on a second monitor, update automatically after imports
+  // or while a session is still provisional. Never poll in the background.
+  let checking = false;
+  setInterval(async () => {
+    if (checking || state.ended || !state.token || document.hidden || state.route.view !== 'overview') return;
+    const seq = state.seq;
+    checking = true;
+    try {
+      const status = await api('/api/status');
+      if (seq !== state.seq || state.ended || document.hidden) return;
+      if (status.battles !== state.lastBattles || reports[0]?.report.settled === false) {
+        await renderOverview(seq);
+        if (seq === state.seq) {
+          state.lastBattles = status.battles;
+          sidebarStatus(status);
+        }
+      }
+    } catch (err) {
+      if (seq === state.seq) failed(err);
+    } finally {
+      checking = false;
+    }
+  }, 60_000);
 
   // After a battle, coming back to the page shows it: re-read the view when the page is shown again.
   document.addEventListener('visibilitychange', () => {

@@ -45,6 +45,12 @@ miss those battles, and the game may already have removed the original replays.
 | **Vehicles** | Battles each vehicle was in your line-up, with the totals from those battles |
 | **Status** | The folder, what's been read, anything waiting or skipped and why, Rescan, and CSV/JSON export |
 
+### Session reports
+
+Open **Overview** for an automatic report on the latest session. The selector can revisit the last ten sessions independently of the date range. Each report compares your score, kills and assists per battle and your K/D with the session immediately before it in that list. Changes are differences between the displayed figures. A dash means the replays lack a required counter, or you had zero deaths for K/D. Sessions include every battle size, so large games may skew a comparison.
+
+A session stays provisional until more than 45 minutes have passed since the last recorded end. Unknown play time leaves completion unknown. A later import can change the grouping. The visible Overview checks once a minute and also refreshes when you return to it. **Download report (.txt)** saves the selected summary locally with UK times, without player names, replay filenames or IDs. Demo exports are labelled. No reports are sent or saved automatically.
+
 ### Honest numbers
 
 - Everything comes from fields the shared parser has verified (`docs/api.md`, "Ground rules").

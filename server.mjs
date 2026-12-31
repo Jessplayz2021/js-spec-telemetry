@@ -29,6 +29,8 @@ export const PHONE_READ_ONLY = 'The phone is read-only: rescan on the PC.';
 const HTML = 'text/html; charset=utf-8';
 const JS = 'text/javascript; charset=utf-8';
 const PNG = 'image/png';
+const CSS = 'text/css; charset=utf-8';
+const FONT = 'font/woff2';
 const SW_FILE = 'public/sw.js';
 const js = (name) => [`/${name}`, [`public/${name}`, JS]];
 
@@ -37,9 +39,15 @@ const js = (name) => [`/${name}`, [`public/${name}`, JS]];
 export const STATIC = Object.freeze(Object.fromEntries([
   ['/', ['public/index.html', HTML]],
   ['/index.html', ['public/index.html', HTML]],
-  ['/app.css', ['public/app.css', 'text/css; charset=utf-8']],
+  ['/app.css', ['public/app.css', CSS]],
+  ['/overview.css', ['public/overview.css', CSS]],
+  ['/pages.css', ['public/pages.css', CSS]],
   js('app.js'),
   js('chart.js'),
+  js('soundtrack.js'),
+  js('film.js'),
+  js('scenes.js'),
+  js('silhouettes.js'),
   js('pwa.js'),
   js('sw.js'),
   ['/favicon.svg', ['public/favicon.svg', 'image/svg+xml']],
@@ -47,6 +55,8 @@ export const STATIC = Object.freeze(Object.fromEntries([
   ['/apple-touch-icon.png', ['public/icons/icon-180.png', PNG]],
   ['/icons/icon-180.png', ['public/icons/icon-180.png', PNG]],
   ['/icons/icon-512.png', ['public/icons/icon-512.png', PNG]],
+  ...['antonio', 'karla', 'permanent-marker', 'patrick-hand'].map((name) => [`/fonts/${name}.woff2`, [`public/fonts/${name}.woff2`, FONT]]),
+  ['/fonts/LICENCES.txt', ['public/fonts/LICENCES.txt', 'text/plain; charset=utf-8']],
 ]));
 
 export const SECURITY_HEADERS = Object.freeze({

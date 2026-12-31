@@ -98,12 +98,15 @@ function htmlEl(tag, cls, text) {
   return node;
 }
 
-/** A thin meter bar (8px, rounded) for a table row: `value` of `max`, in series slot `slot`. */
+/** A length of film as a meter bar for a table row: `value` of `max`, in series slot `slot`. */
 export function meterBar(value, max, slot = 1) {
-  const svg = svgEl('svg', { class: 'meter', 'aria-hidden': 'true', focusable: 'false', height: 8 });
-  svg.append(svgEl('rect', { class: `meter-track s${slot}`, x: 0, y: 0, width: '100%', height: 8, rx: 4 }));
+  const svg = svgEl('svg', { class: 'meter', 'aria-hidden': 'true', focusable: 'false', height: 22 });
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
-  if (pct > 0) svg.append(svgEl('rect', { class: `meter-fill s${slot}`, x: 0, y: 0, width: `${Math.max(pct, 2).toFixed(2)}%`, height: 8, rx: 4 }));
+  if (pct > 0) {
+    const width = `${Math.max(pct, 2).toFixed(2)}%`;
+    svg.append(svgEl('rect', { class: `meter-fill s${slot}`, x: 0, y: 0, width, height: 22 }));
+    svg.append(svgEl('line', { class: 'meter-frames', x1: 3, x2: width, y1: 11, y2: 11 }));
+  }
   return svg;
 }
 

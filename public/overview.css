@@ -1,0 +1,118 @@
+/* The strips of film with their paper labels (every page uses them), then the overview: the
+   session report, the soundtrack, the film can, slides, shot log and clapperboard. */
+.film { overflow-x: auto; min-width: 0; padding-bottom: 14px; scrollbar-color: var(--film) transparent; }
+#ov-film, #bt-film { margin-inline: calc(-1 * var(--side)); }
+.film-reel { position: relative; margin-inline: auto; }
+/* Soft ends, so a shadow that runs off the canvas fades out instead of stopping dead. */
+.film-canvas { display: block; width: 100%; cursor: pointer; mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 12px), transparent); }
+.film-cards { position: relative; display: grid; grid-template-columns: repeat(var(--frames, 1), minmax(0, 1fr)); padding-inline: var(--first, 0) var(--last, 0); margin-top: -8px; align-items: start; }
+.film-card { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; margin-inline: 11px; padding: 10px 14px 12px; background: var(--cream); box-shadow: 0 5px 12px rgb(30 28 22 / 0.28); font-size: 17px; line-height: 1.32; text-decoration: none; transform: rotate(-1deg); }
+.film-card:nth-child(2n) { transform: rotate(0.7deg); }
+.film-card:nth-child(3n) { transform: rotate(-0.4deg); }
+.film-card:hover, .film-card:focus-visible { background: #fff; }
+.film-card:hover .title { text-decoration: underline; }
+.film-card .title { font-size: 24px; flex: 1 1 auto; }
+.film-card > span { flex: 1 0 100%; }
+.film-card > .result { flex: 0 0 auto; align-self: center; font-weight: 700; }
+.result.r-fail { color: var(--red); }
+.film-card .pen { font-family: var(--marker); color: var(--red); }
+.film-foot { margin-top: -14px; }
+.film-foot a { font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; }
+.quip { font-weight: 700; }
+
+.report { background: var(--film); color: var(--leader); border-radius: 4px; padding: 22px 26px; display: grid; grid-template-columns: minmax(200px, 1fr) minmax(0, 2.2fr) auto; gap: 18px 40px; align-items: center; }
+.report :focus-visible { outline-color: var(--leader); }
+.report-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 14px 20px; }
+.report-stats strong { display: block; font-size: 34px; }
+.report-stats small { display: block; font-size: 16px; font-weight: 700; }
+.report-pick { display: grid; gap: 12px; }
+.report .field select, .report .btn { color: var(--ink); background: var(--leader); border-color: var(--leader); }
+#report-detail, #report-note { grid-column: 1 / -1; }
+#report-note:empty, #report-detail:empty { display: none; }
+
+.range-row { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 40px; margin-top: 18px; }
+
+.soundtrack { margin-inline: calc(-1 * var(--side)); cursor: crosshair; touch-action: pan-y; }
+.soundtrack:focus-visible { outline-offset: -3px; }
+.soundtrack svg { display: block; }
+.shine-deep { stop-color: #100e0b; }
+.shine-lit { stop-color: #4a4337; }
+.shine-film { stop-color: #1f1b16; }
+.track-shadow { fill: rgb(30 28 22 / 0.25); }
+.track-film { fill: url(#track-shine); }
+.track-edge { fill: none; stroke: #7d7768; stroke-width: 1.5; }
+.track-hole { fill: var(--table); }
+.track-sound { fill: var(--leader); }
+.track-cursor { fill: rgb(212 40 22 / 0.6); }
+.track-value { font: 700 20px var(--display); fill: var(--ink); }
+.track-name { font-size: 16px; fill: var(--ink); }
+.trend-counts { margin-top: 24px; }
+.multiples { display: grid; gap: 10px; cursor: crosshair; touch-action: pan-y; }
+.facet-head { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.facet-note { font-weight: 400; }
+.plot { display: block; overflow: visible; }
+.plot .grid { stroke: #b4b6b0; }
+.plot .axis, .plot .crosshair { stroke: #6a6c67; }
+.plot .tick { fill: var(--quiet); font-size: 15px; }
+.plot .end-label { fill: var(--ink); font-size: 17px; font-weight: 700; }
+.line { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.line.s1, .line.s2 { stroke: var(--ink); }
+.line.s3 { stroke: var(--red); }
+.dot { stroke: var(--table); stroke-width: 2; }
+.dot.s1, .dot.s2 { fill: var(--ink); }
+.dot.s3 { fill: var(--red); }
+.line-key { flex: none; overflow: visible; }
+
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 44px 48px; align-items: start; }
+.trio h3 { margin-bottom: 16px; }
+.trio h3 + p { margin: -10px 0 16px; }
+.can { position: relative; display: grid; place-items: center; width: min(100%, 310px); aspect-ratio: 1; margin: 0 auto 26px; border-radius: 50%; background: conic-gradient(from 20deg, #a9aba8, #f2f2ee, #8f918e, #d9dad6, #a2a4a1, #f5f5f1, #8b8d8a, #cfd0cc, #a9aba8); box-shadow: 0 0 0 3px #7d7f7c, 0 18px 26px rgb(30 28 22 / 0.42), inset 0 0 0 13px rgb(255 255 255 / 0.28), inset 0 0 0 15px rgb(60 60 58 / 0.5), inset 0 0 0 44px rgb(255 255 255 / 0.12), inset 0 0 0 46px rgb(60 60 58 / 0.32); }
+.can-label { padding: 12px 20px 14px; background: var(--leader); font-family: var(--marker); font-size: 24px; line-height: 1.3; transform: rotate(-4deg); box-shadow: 0 2px 5px rgb(30 28 22 / 0.4); }
+.red { color: var(--red); }
+.rows li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; padding: 10px 0; border-top: 1px solid var(--rule); }
+.rows li > :nth-child(2) { margin-left: auto; text-align: right; }
+.rows small { flex: 1 0 100%; font-size: 16px; text-align: right; }
+.slides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 22px; }
+.slides li { display: flex; flex-wrap: wrap; justify-content: space-between; padding: 14px 14px 8px; border-radius: 7px; background: #efeadb; box-shadow: 0 0 0 1px #cfc8b4, 0 9px 16px rgb(30 28 22 / 0.32); font: 24px/1.3 var(--hand); transform: rotate(-2deg); }
+.slides li:nth-child(2) { transform: rotate(1.5deg); }
+.slides li:nth-child(3) { transform: rotate(1deg); }
+.slides canvas { display: block; width: 100%; height: auto; margin-bottom: 6px; border-radius: 5px; box-shadow: 0 0 0 3px #cbc4ae; }
+.log { padding: 18px 22px 20px; background: repeating-linear-gradient(var(--card) 0 43px, #b9cbd0 43px 44px); box-shadow: var(--lift); font: 23px/1.2 var(--hand); }
+.log h4 { font: 700 18px/1.3 Karla, sans-serif; margin: 4px 0; }
+.log ul + h4 { margin-top: 18px; }
+.log li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 44px; }
+.log li strong { margin-left: auto; }
+.tally { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+
+.slate { margin-top: 14px; padding: 42px 22px 10px; border-radius: 4px; color: var(--leader); background: repeating-linear-gradient(115deg, var(--leader) 0 34px, var(--film) 34px 68px) top / 100% 34px no-repeat, var(--film); box-shadow: var(--lift); }
+.slate :focus-visible { outline-color: var(--leader); }
+.slate li + li { border-top: 1px solid #6b665a; }
+.record { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 14px; padding: 10px 0; text-decoration: none; }
+.record:hover .rec-label { text-decoration: underline; }
+.rec-value { grid-area: 1 / 2; font: 700 28px/1.2 var(--display); }
+.rec-meta, .rec-range { grid-column: 1 / -1; font-size: 16px; }
+.slate .muted { color: var(--leader); padding: 10px 0; }
+.bar-cell { width: 34%; min-width: 60px; white-space: nowrap; }
+.bar-num { display: inline-block; width: 2.4em; }
+.meter { display: inline-block; vertical-align: middle; width: calc(100% - 2.6em); min-width: 48px; }
+.meter-fill { fill: var(--film); }
+.meter-frames { stroke: #8d8a7c; stroke-width: 15; stroke-dasharray: 18 3; }
+.map-more { margin-top: 14px; }
+
+@media (max-width: 1100px) {
+  .report { grid-template-columns: minmax(0, 1fr); }
+  .report-pick { grid-template-columns: minmax(0, 320px) auto; align-items: end; justify-content: start; }
+}
+@media (max-width: 600px) {
+  .report { padding: 18px; }
+  .report-pick { grid-template-columns: minmax(0, 1fr); }
+  .report-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .range-row .seg { width: 100%; }
+}
+@media (forced-colors: active) {
+  .line { stroke: CanvasText; }
+  .line.s3 { stroke-dasharray: 5 5; }
+  .dot, .meter-fill, .track-sound { fill: CanvasText; }
+  .track-film { fill: Canvas; stroke: CanvasText; }
+  .tally { stroke: CanvasText; }
+}

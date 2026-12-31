@@ -11,6 +11,10 @@
 // The pure helpers at the top are exported for tests/app.test.mjs; main() only runs in a browser.
 
 import { smallMultiples, meterBar } from './chart.js';
+import { soundtrack } from './soundtrack.js';
+import { filmStrip } from './film.js';
+import { sceneFor, scenePicture } from './scenes.js';
+import { silhouette } from './silhouettes.js';
 
 export const RANGES = Object.freeze([
   { id: 'session', label: 'Last session' },
@@ -21,6 +25,14 @@ export const RANGES = Object.freeze([
 ]);
 export const VIEWS = Object.freeze(['overview', 'battles', 'battle', 'vehicles', 'status']);
 export const PAGE_SIZE = 50;
+/** Battles on one page of film: fewer than PAGE_SIZE, because each has a picture. */
+export const FILM_PAGE = 24;
+/** Frames on the overview's reel, and in one strip on the battles page. */
+export const REEL_MAX = 8;
+export const STRIP = 4;
+/** Spotter cards on the vehicles page (the table has every vehicle), and tallies up to this many. */
+export const SPOTTERS = 12;
+export const TALLY_MAX = 30;
 const TZ = 'Europe/London';
 const DASH = '–';
 
@@ -215,7 +227,7 @@ export function parserNote(parserVersion, unknownParts) {
   return `${read} ${unknownParts === 1 ? '1 part of the file isn\'t decoded yet' : `${fmtInt(unknownParts)} parts of the file aren't decoded yet`}. That's normal: the parser leaves what it can't confirm alone instead of guessing, and nothing shown here depends on those parts.`;
 }
 
-/** A headline split for the family's style: everything but the last word, and the last word. */
+/** A headline split for its red pencil line: everything but the last word, and the last word. */
 export function splitHeadline(text) {
   const t = String(text ?? '').trim().replace(/[.!?\s]+$/, '');
   const at = t.lastIndexOf(' ');
@@ -232,6 +244,33 @@ export function quip(kills, deaths) {
   if (kills > deaths) return 'Not bad.';
   if (kills === deaths) return 'Even trade.';
   return 'On to the next.';
+}
+
+/** The overview's headline: "Four battles on the last reel". */
+export function reelTitle(n) {
+  if (!(n > 0)) return 'No film yet';
+  const words = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+  return `${words[n] ?? fmtInt(n)} ${n === 1 ? 'battle' : 'battles'} on the last reel`;
+}
+
+/** The index of the one battle with the highest score, or -1 (one battle, no scores, or a tie). */
+export function bestOf(battles) {
+  if (battles.length < 2) return -1;
+  const scores = battles.map((m) => m.me?.score ?? -1);
+  const top = Math.max(...scores);
+  return top > 0 && scores.indexOf(top) === scores.lastIndexOf(top) ? scores.indexOf(top) : -1;
+}
+
+/** Battles grouped by UK day, keeping their order. -> [{ day: 'Thursday 31 December', battles }] */
+export function byDay(battles) {
+  const out = [];
+  for (const m of battles) {
+    const p = parts(m.startTime, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const key = `${p.day} ${p.month} ${p.year}`;
+    if (out.at(-1)?.key !== key) out.push({ key, day: `${p.weekday} ${p.day} ${p.month}`, battles: [] });
+    out.at(-1).battles.push(m);
+  }
+  return out;
 }
 
 /** The overview's hero line about your last battle: "6 kills, 1 death on Golden Quarry. Not bad." */
@@ -317,7 +356,12 @@ function main() {
     vhRange: 'all',
     filters: { q: '', mode: '', map: '', result: '', offset: 0 },
     filterOptions: false,
+    track: null,
     chart: null,
+    reel: null, // the overview's film, and what it shows
+    reelKey: '',
+    films: [], // the other pages' strips
+    records: new Set(),
     seq: 0,
     lastBattles: null,
     mapsAll: false,
@@ -366,18 +410,55 @@ function main() {
 
   // ----- small builders -----
 
-  /** A hub-style stat card: small uppercase label and icon, a big mono number, a caption. */
-  function statCard(label, iconId, value, sub) {
-    return el('li', { class: 'stat-card' },
-      el('p', { class: 'stat-top' }, el('span', { text: label }), iconId ? icon(iconId) : null),
-      typeof value === 'string' ? el('p', { class: 'stat-value', text: value }) : value,
-      sub ? el('p', { class: 'stat-sub', text: sub }) : null);
+  /** A number with its label under it, and maybe a line more. */
+  function figure(value, label, sub) {
+    return el('li', {}, el('strong', { class: 'title', text: value }), el('span', { text: label }), sub ? el('small', { text: sub }) : null);
   }
 
-  /** "Last 7 days" -> Last 7 <span>days.</span> (the family's headline: last word in the accent, a full stop). */
+  /** A label with its value at the end of the line. */
+  function row(label, value, sub) {
+    return el('li', {}, el('span', { text: label }), el('strong', { text: value }), sub ? el('small', { text: sub }) : null);
+  }
+
+  /** "Every battle" -> Every <span>battle</span>: the last word gets the red pencil line. */
   function headline(h1, text) {
     const [rest, last] = splitHeadline(text);
-    h1.replaceChildren(rest, el('span', { text: `${last}.` }));
+    h1.replaceChildren(rest, el('span', { text: last }));
+  }
+
+  const mapOf = (m) => m.map || m.level || 'Unknown map';
+  const modeOf = (m) => m.modeLabel || tidyKey(m.mode);
+
+  /** The paper label under a frame: the real link to a battle. */
+  function filmCard(m, full = false) {
+    const lines = m.me
+      ? [el('span', {}, 'Score ', el('strong', { text: fmtInt(m.me.score) })), el('span', { text: `${plural(m.me.kills.total, 'kill')}, ${plural(m.me.deaths, 'death')}` })]
+      : [el('span', { text: 'No entry for you' })];
+    return el('a', { class: 'film-card', href: `#/battle/${m.id}` },
+      el('strong', { class: 'title', text: mapOf(m) }),
+      el('span', { class: `result r-${m.result ?? 'none'}`, text: resultText(m.result) }),
+      full ? el('span', { text: `${modeOf(m)}, ${fmtTime(m.startTime)}` }) : null,
+      ...lines,
+      full ? el('span', { text: `${fmtDuration(m.timePlayed)}, ${plural(m.lineup.length, 'vehicle')}` }) : null,
+      full && state.records.has(m.id) ? el('span', { class: 'pen', text: 'Holds a record' }) : null);
+  }
+
+  const openBattle = (list) => (i) => { location.hash = `#/battle/${list[i].id}`; };
+
+  function film(box, battles, { marked = () => false, roll = false, full = false, show = 0 } = {}) {
+    return filmStrip(box, {
+      frames: battles.map((m, i) => ({ scene: sceneFor(m), seed: m.id, edge: fmtTime(m.startTime), marked: marked(m, i) })),
+      cards: battles.map((m) => filmCard(m, full)),
+      roll,
+      seed: battles[0].id,
+      show,
+      onPick: openBattle(battles),
+    });
+  }
+
+  function clearFilms() {
+    for (const f of state.films) f.destroy();
+    state.films = [];
   }
 
   // Built once, so keyboard focus stays on the button that was pressed; syncRange marks the choice.
@@ -423,13 +504,7 @@ function main() {
     return el('td', cls ? { class: cls } : {}, el('span', { class: `result r-${result ?? 'none'}`, text: resultText(result) }));
   }
 
-  function chip(text, cls = '') {
-    return el('span', { class: `chip ${cls}`.trim(), text });
-  }
-
-  // ----- the shell: nav, breadcrumb, range picker, sidebar status -----
-
-  const CRUMBS = { overview: 'OVERVIEW', battles: 'BATTLES', battle: 'BATTLE', vehicles: 'VEHICLES', status: 'STATUS' };
+  // ----- the shell: nav and the line of status at the bottom -----
 
   function showView(view) {
     for (const v of VIEWS) $(`view-${v}`).hidden = v !== view;
@@ -440,10 +515,6 @@ function main() {
       if (on) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     }
-    $('crumb').textContent = CRUMBS[view];
-    const range = $('top-range');
-    range.hidden = view !== 'overview' && view !== 'vehicles';
-    syncRange(range, view === 'vehicles' ? state.vhRange : state.ovRange);
   }
 
   function sidebarStatus(st) {
@@ -467,6 +538,7 @@ function main() {
     state.route = r;
     notice('');
     showView(r.view);
+    clearFilms();
     const seq = ++state.seq;
     try {
       if (r.view === 'overview') await renderOverview(seq);
@@ -493,7 +565,7 @@ function main() {
     if (!reports[index]) return;
     const lines = reportLines(reports[index], reports[index + 1], state.demo);
     $('report-summary').textContent = lines.summary;
-    $('report-stats').replaceChildren(...lines.metrics.map((m) => statCard(m.label.toUpperCase(), null, m.value, m.delta)));
+    $('report-stats').replaceChildren(...lines.metrics.map((m) => figure(m.value, m.label, m.delta)));
     $('report-detail').textContent = lines.totals;
     $('report-note').textContent = lines.note;
     $('report-save').onclick = () => {
@@ -526,10 +598,12 @@ function main() {
     body.classList.add('loading');
     let data;
     let last;
+    let vehicles;
     try {
-      [data, last] = await Promise.all([
+      [data, last, vehicles] = await Promise.all([
         api(`/api/overview?range=${encodeURIComponent(state.ovRange)}`),
-        api(`/api/matches?${matchQuery({ limit: 1 })}`),
+        api(`/api/matches?${matchQuery({ limit: REEL_MAX })}`),
+        api(`/api/vehicles?range=${encodeURIComponent(state.ovRange)}`),
       ]);
     } finally {
       body.classList.remove('loading');
@@ -537,65 +611,94 @@ function main() {
     if (seq !== state.seq) return;
     const lastBattle = last.items[0] ?? null;
 
-    // The hero: the range as the headline, your last battle in plain words, the range's results.
-    $('ov-eyebrow').textContent = `TELEMETRY / ${data.label.toUpperCase()}${data.empty ? '' : ` / ${fmtSpan(data.from, data.to).toUpperCase()}`}`;
-    headline($('ov-heading'), data.label);
-    $('ov-hero').replaceChildren(...heroParts(lastBattle));
-    const chips = $('ov-chips');
-    chips.replaceChildren();
-    if (lastBattle) {
-      chips.append(chip(`LAST BATTLE · ${fmtWhen(lastBattle.startTime)}`, 'quiet'), chip(lastBattle.modeLabel || tidyKey(lastBattle.mode), 'quiet'));
+    // The reel: the last session, oldest frame first, whatever the range.
+    const session = data.sessions[0] ?? null;
+    const reel = last.items.slice(0, session?.battles ?? 0).reverse();
+    const best = bestOf(reel);
+    $('ov-heading').textContent = reelTitle(session?.battles ?? 0);
+    $('ov-hero').replaceChildren(session ? `${fmtSpan(session.from, session.to)}. ${plural(session.kills, 'kill')}, ${plural(session.deaths, 'death')}. Last battle: ` : '', ...heroParts(lastBattle));
+    $('ov-pen').textContent = best >= 0 ? `Keep the ${mapOf(reel[best])} one!` : '';
+    $('ov-film-note').textContent = !session ? '' : session.battles > reel.length
+      ? `The latest ${reel.length} of ${fmtInt(session.battles)}. Results are as the replay records them.` : 'Results are as the replay records them.';
+    const key = reel.map((m) => m.id).join();
+    if (key !== state.reelKey) {
+      state.reel?.destroy();
+      state.reel = reel.length ? film($('ov-film'), reel, { roll: true, marked: (m, i) => i === best }) : null;
+      state.reelKey = key;
     }
-    if (!data.empty) {
-      chips.append(
-        chip(`${fmtInt(data.results.success)} Win`),
-        chip(`${fmtInt(data.results.fail)} Lost`),
-        chip(`${fmtInt(data.results.notRecorded)} not recorded`),
-        el('span', { class: 'chip-note', text: 'results as the replay records it' }));
-    }
+    $('ov-film').hidden = !reel.length;
     const open = $('ov-last');
     open.hidden = !lastBattle;
     if (lastBattle) open.href = `#/battle/${lastBattle.id}`;
 
+    headline($('ov-range-heading'), data.label);
+    $('ov-range-note').textContent = data.empty ? '' : `${plural(data.battles, 'battle')}, ${fmtSpan(data.from, data.to)}`;
     renderReports(data.sessions);
     if (data.range === 'all') state.lastBattles = data.battles;
     $('ov-empty').hidden = !data.empty;
     body.hidden = data.empty;
     if (data.empty) {
+      state.track?.destroy();
       state.chart?.destroy();
+      state.track = null;
       state.chart = null;
       return;
     }
 
-    $('tiles').replaceChildren(
-      statCard('BATTLES', 'i-flag', fmtInt(data.battles), `${fmtTotalTime(data.timePlayed)} in battle`),
-      statCard('K/D', 'i-target', data.kd === null ? DASH : fmtDec(data.kd, 2), data.kd === null ? 'No deaths, so no ratio' : `${fmtInt(data.totals.kills.total)} kills · ${fmtInt(data.totals.deaths)} deaths`),
-      statCard('KILLS / BATTLE', 'i-star', fmtDec(data.perBattle.kills, 1), killsSplit(data.totals.kills)),
-      statCard('SCORE / BATTLE', 'i-chart', fmtInt(data.perBattle.score), `${fmtInt(data.totals.score)} total · ${fmtDec(data.perBattle.assists, 1)} assists / battle`),
+    const kills = data.totals.kills;
+    $('tiles').replaceChildren(...[[data.battles, 'battle'], [kills.total, 'kill'], [data.totals.deaths, 'death']].map(([n, word]) => el('li', { text: plural(n, word) })),
+      el('li', { class: 'red', text: data.kd === null ? 'No deaths, so no K/D' : `${fmtDec(data.kd, 2)} K/D` }));
+    $('averages').replaceChildren(
+      row('Time in battle', fmtTotalTime(data.timePlayed)),
+      row('Kills a battle', fmtDec(data.perBattle.kills, 1)),
+      row('Assists a battle', fmtDec(data.perBattle.assists, 1)),
+      row('Score a battle', fmtInt(data.perBattle.score), `${fmtInt(data.totals.score)} in total`),
     );
+    $('sights').replaceChildren(...[['Ground', 'field', 0, kills.ground], ['Air', 'jet', 0, kills.air], ['Naval', 'ship', 0, kills.naval]].map(([name, scene, seed, n]) => {
+      const canvas = el('canvas', { width: 254, height: 200, 'aria-hidden': 'true' });
+      canvas.getContext('2d').drawImage(scenePicture(scene, seed), 0, 90, 508, 400, 0, 0, 254, 200);
+      return el('li', {}, canvas, el('span', { text: name }), el('strong', { text: fmtInt(n) }));
+    }));
+    const taken = vehicles.items.slice(0, 3);
+    const tallied = taken.every((v) => v.battles <= TALLY_MAX);
+    $('log-vehicles').replaceChildren(...(taken.length ? taken.map((v) => el('li', {}, el('span', { text: v.label || v.vehicle }), tallied ? tally(v.battles) : null, el('strong', { text: fmtInt(v.battles) }))) : [el('li', { text: 'No line-ups recorded' })]));
+    $('log-results').replaceChildren(row('Win', fmtInt(data.results.success)), row('Lost', fmtInt(data.results.fail)), row('Not recorded', fmtInt(data.results.notRecorded)));
 
-    // Trend: score, kills and deaths per battle as small multiples (kills and deaths share a scale).
+    // Trend: score as the film's soundtrack, then kills and deaths as small multiples on one scale.
     const trend = data.trend ?? [];
-    $('trend-note').textContent = `${plural(trend.length, 'battle')}${trend.length < data.battles ? ` (the latest ${fmtInt(trend.length)} of ${fmtInt(data.battles)})` : ''}, oldest to newest. Point at or tab to the chart to read one; choose it to open. Kills and deaths share a scale.`;
+    $('trend-note').textContent = `${plural(trend.length, 'battle')}${trend.length < data.battles ? ` (the latest ${fmtInt(trend.length)} of ${fmtInt(data.battles)})` : ''}, oldest to newest. The louder it gets, the more you scored. Point at a battle or use the arrow keys to read it; choose it to open. Kills and deaths share a scale.`;
     const thisYear = Number(londonYear(Date.now() / 1000));
     // Battles over several days are labelled by day; a single day's by time.
     const oneDay = trend.length > 0 && fmtDay(trend[0].startTime) === fmtDay(trend.at(-1).startTime);
     const chartOpts = {
       points: trend,
       series: [
-        { key: 'score', label: 'Score per battle', tipLabel: 'score', slot: 1, height: 86, format: fmtInt },
         { key: 'kills', label: 'Kills per battle', tipLabel: 'kills', slot: 2, group: 'count', height: 62, format: fmtInt },
         { key: 'deaths', label: 'Deaths per battle', tipLabel: 'deaths', slot: 3, group: 'count', height: 62, format: fmtInt },
       ],
-      label: `Score, kills and deaths in each of your last ${trend.length} battles, oldest to newest`,
+      label: `Kills and deaths in each of your last ${trend.length} battles, oldest to newest`,
       xLabel: (p) => (oneDay ? fmtTime(p.startTime) : fmtDay(p.startTime, thisYear)),
       tipTitle: (p) => (p.map ? `${p.map} · ${fmtWhen(p.startTime)}` : fmtWhen(p.startTime)),
       describe: (p) => `${p.map ? `${p.map}, ` : ''}${fmtWhen(p.startTime)}: score ${fmtInt(p.score)}, ${plural(p.kills, 'kill')}, ${plural(p.deaths, 'death')}.`,
       onPick: (p) => { location.hash = `#/battle/${p.matchId}`; },
       tooltip: $('tooltip'),
     };
-    if (state.chart) state.chart.update(trend, chartOpts);
-    else state.chart = smallMultiples($('trend'), chartOpts);
+    const trackOpts = {
+      ...chartOpts,
+      label: `Score in each of your last ${trend.length} battles, oldest to newest`,
+      value: (p) => p.score,
+      name: (p) => p.map || '',
+      day: chartOpts.xLabel,
+      format: fmtInt,
+      tip: (p) => [chartOpts.tipTitle(p), [[fmtInt(p.score), 'score'], [fmtInt(p.kills), 'kills'], [fmtInt(p.deaths), 'deaths']]],
+    };
+    if (state.track) {
+      state.track.update(trend, trackOpts);
+      state.chart.update(trend, chartOpts);
+    } else {
+      state.track = soundtrack($('trend'), trackOpts);
+      state.chart = smallMultiples($('trend-counts'), chartOpts);
+    }
     $('trend-table').tBodies[0].replaceChildren(...trend.map((p) => el('tr', {},
       el('th', { scope: 'row' }, battleLink(p.matchId, fmtWhen(p.startTime))),
       numCell(fmtInt(p.score)), numCell(fmtInt(p.kills)), numCell(fmtInt(p.deaths)))));
@@ -603,7 +706,7 @@ function main() {
     // Records
     $('records').replaceChildren(...(data.records.length ? data.records.map((r) => el('li', {},
       el('a', { href: `#/battle/${r.matchId}`, class: 'record' },
-        el('span', { class: 'rec-label', text: r.label.toUpperCase() }),
+        el('span', { class: 'rec-label', text: r.label }),
         el('strong', { class: 'rec-value', text: recordValue(r) }),
         el('span', { class: 'rec-meta', text: `${r.map} · ${fmtWhen(r.startTime)}` }),
         r.inRange ? el('span', { class: 'rec-range', text: inRangeText(r, data.label) }) : null))) : [el('li', { class: 'muted', text: 'No records yet.' })]));
@@ -634,13 +737,36 @@ function main() {
       numCell(fmtInt(s.battles)), numCell(fmtInt(s.kills)), numCell(fmtInt(s.deaths)), numCell(fmtInt(s.bestScore)), numCell(fmtInt(s.avgScore)))));
   }
 
-  /** The hero sentence with the numbers in mono: "6 kills, 1 death on Golden Quarry. Not bad." */
+  /** The hero sentence with its numbers in bold: "6 kills, 1 death on Golden Quarry. Not bad." */
   function heroParts(m) {
     if (!m?.me) return [heroLine(m)];
     const k = m.me.kills.total;
     const d = m.me.deaths;
-    return [el('b', { class: 'mono', text: fmtInt(k) }), ` ${k === 1 ? 'kill' : 'kills'}, `, el('b', { class: 'mono', text: fmtInt(d) }),
+    return [el('b', { text: fmtInt(k) }), ` ${k === 1 ? 'kill' : 'kills'}, `, el('b', { text: fmtInt(d) }),
       ` ${d === 1 ? 'death' : 'deaths'} on `, el('b', { text: m.map || m.level || 'an unknown map' }), '. ', el('span', { class: 'quip', text: quip(k, d) })];
+  }
+
+  /** Tally marks, five to a gate (decoration: the number is beside them). */
+  function tally(n) {
+    const make = (tag, attrs) => {
+      const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+      return node;
+    };
+    let d = '';
+    let x = 4;
+    for (let i = 0; i < n; i++) {
+      if (i % 5 < 4) {
+        d += `M${x} ${3 + (i % 3)}l${(i % 2) - 0.5} ${20 - (i % 2)}`;
+        x += 6;
+      } else {
+        d += `M${x - 28} 20L${x + 1} 6`;
+        x += 11;
+      }
+    }
+    const svg = make('svg', { class: 'tally', width: x + 2, height: 28, 'aria-hidden': 'true', focusable: 'false' });
+    svg.append(make('path', { d }));
+    return svg;
   }
 
   function londonYear(sec) {
@@ -660,6 +786,7 @@ function main() {
     };
     fill($('f-mode'), all.byMode.map((m) => [m.mode, m.label || tidyKey(m.mode)]).sort((a, b) => a[1].localeCompare(b[1])));
     fill($('f-map'), all.byMap.map((m) => [m.map, m.map]).sort((a, b) => a[1].localeCompare(b[1])));
+    state.records = new Set(all.records.map((x) => x.matchId));
     state.filterOptions = true;
   }
 
@@ -674,13 +801,15 @@ function main() {
     table.classList.add('loading');
     let list;
     try {
-      list = await api(`/api/matches?${matchQuery({ ...f, limit: PAGE_SIZE })}`);
+      list = await api(`/api/matches?${matchQuery({ ...f, limit: FILM_PAGE })}`);
     } finally {
       table.classList.remove('loading');
     }
     if (seq !== state.seq) return;
     const filtered = f.q || f.mode || f.map || f.result;
-    $('bl-count').textContent = `${plural(list.total, 'battle')}${filtered ? ' match these filters' : ''}, newest first.`;
+    $('bl-count').textContent = `${plural(list.total, 'battle')}${filtered ? ' match these filters' : ''}, newest first. Pick a frame to open that battle.`;
+    renderFilms(list, Boolean(filtered));
+    $('bl-details').hidden = list.items.length === 0;
     table.tBodies[0].replaceChildren(...list.items.map((m) => el('tr', {},
       whenCell(m.startTime),
       // On a phone the mode and result move under the map, and length and line-up (on the battle's own page) step aside.
@@ -700,6 +829,28 @@ function main() {
     $('bl-next').disabled = list.offset + list.limit >= list.total;
   }
 
+  /** A strip of film for every four battles, under the day they were played. */
+  function renderFilms(list, filtered) {
+    clearFilms();
+    const days = byDay(list.items);
+    const cutOff = (i) => (i === 0 && list.offset > 0) || (i === days.length - 1 && list.offset + list.items.length < list.total);
+    $('bl-films').replaceChildren(...days.map(({ day, battles }, i) => {
+      const sum = (pick) => battles.reduce((n, m) => n + (m.me ? pick(m.me) : 0), 0);
+      const section = el('section', { 'aria-label': day },
+        el('h2', { text: day }),
+        el('p', { text: `${plural(battles.length, 'battle')}${filtered ? ' matching' : cutOff(i) ? ' on this page' : ''}, ${plural(sum((me) => me.kills.total), 'kill')}, ${plural(sum((me) => me.deaths), 'death')}` }));
+      for (let k = 0; k < battles.length; k += STRIP) section.append(el('div', { class: 'film', tabIndex: 0, role: 'region', 'aria-label': `${day}, film` }));
+      return section;
+    }));
+    // Only once they're on the page do the strips know how wide they can be.
+    [...$('bl-films').children].forEach((section, i) => {
+      section.querySelectorAll('.film').forEach((box, k) => {
+        const strip = days[i].battles.slice(k * STRIP, (k + 1) * STRIP);
+        state.films.push(film(box, strip, { full: true, marked: (m) => state.records.has(m.id) }));
+      });
+    });
+  }
+
   function refilter(changes) {
     Object.assign(state.filters, changes, { offset: changes.offset ?? 0 });
     renderBattles(++state.seq).catch(failed);
@@ -709,7 +860,8 @@ function main() {
 
   async function renderBattle(seq, id) {
     $('bt-body').hidden = true;
-    $('bt-eyebrow').textContent = 'BATTLE';
+    $('bt-pen').textContent = '';
+    $('bt-film').hidden = true;
     $('bt-heading').textContent = 'Battle';
     $('bt-sub').textContent = '';
     let d;
@@ -727,44 +879,44 @@ function main() {
     const m = d.match;
     const me = m.me;
     const map = m.map || m.level || 'Unknown map';
-    $('crumb').textContent = `BATTLE / ${map.toUpperCase()}`;
-    $('bt-eyebrow').textContent = `BATTLE / ${(m.modeLabel || tidyKey(m.mode)).toUpperCase()}`;
     headline($('bt-heading'), map);
-    $('bt-sub').replaceChildren(fmtWhen(m.startTime), ' · ', el('span', { class: 'mono', text: fmtDuration(m.timePlayed) }), ' · ',
-      el('span', { class: `result r-${m.result ?? 'none'}`, text: resultText(m.result) }), ', as the replay records it');
+    $('bt-sub').replaceChildren(`${modeOf(m)}. ${fmtWhen(m.startTime)}. ${fmtDuration(m.timePlayed)}. `,
+      el('span', { class: `result r-${m.result ?? 'none'}`, text: resultText(m.result) }), ', as the replay records it.');
+    $('bt-pen').textContent = me ? quip(me.kills.total, me.deaths) : '';
+    showBattleFilm(seq, m).catch(failed);
     facts($('bt-facts'), [
-      ['MISSION', m.mission],
-      ['YOUR TEAM', m.team === null ? 'Not recorded' : `Team ${m.team}`],
-      ['IN A SQUAD', m.inSquad ? 'Yes' : 'No'],
-      ['PLAYERS', fmtInt(m.players), 'mono'],
-      ['TIME LIMIT', m.timeLimit ? `${fmtInt(m.timeLimit)} min` : null, 'mono'],
-      ['SCORE LIMIT', m.scoreLimit ? fmtInt(m.scoreLimit) : null, 'mono'],
-      ['WEATHER', m.weather ? tidyKey(m.weather) : null],
-      ['TIME OF DAY', m.environment ? tidyKey(m.environment) : null],
-      ['GAME VERSION', m.gameVersion ?? null, 'mono'],
-      ['REPLAY FILE', m.file, 'path'],
+      ['Mission', m.mission],
+      ['Your team', m.team === null ? 'Not recorded' : `Team ${m.team}`],
+      ['In a squad', m.inSquad ? 'Yes' : 'No'],
+      ['Players', fmtInt(m.players)],
+      ['Time limit', m.timeLimit ? `${fmtInt(m.timeLimit)} min` : null],
+      ['Score limit', m.scoreLimit ? fmtInt(m.scoreLimit) : null],
+      ['Weather', m.weather ? tidyKey(m.weather) : null],
+      ['Time of day', m.environment ? tidyKey(m.environment) : null],
+      ['Game version', m.gameVersion ?? null],
+      ['Replay file', m.file, 'path'],
     ]);
     if (me) {
       $('bt-tiles').replaceChildren(
-        statCard('SCORE', null, fmtInt(me.score)),
-        statCard('KILLS', null, fmtInt(me.kills.total), 'Air, ground and naval'),
-        statCard('AIR KILLS', null, fmtInt(me.kills.air)),
-        statCard('GROUND KILLS', null, fmtInt(me.kills.ground)),
-        statCard('NAVAL KILLS', null, fmtInt(me.kills.naval)),
-        statCard('ASSISTS', null, fmtInt(me.assists)),
-        statCard('DEATHS', null, fmtInt(me.deaths)),
-        statCard('CAPTURES', null, fmtInt(me.captures)),
+        figure(fmtInt(me.score), 'Score'),
+        figure(fmtInt(me.kills.total), 'Kills'),
+        figure(fmtInt(me.kills.air), 'Air kills'),
+        figure(fmtInt(me.kills.ground), 'Ground kills'),
+        figure(fmtInt(me.kills.naval), 'Naval kills'),
+        figure(fmtInt(me.assists), 'Assists'),
+        figure(fmtInt(me.deaths), 'Deaths'),
+        figure(fmtInt(me.captures), 'Captures'),
       );
       $('bt-raw').tBodies[0].replaceChildren(...Object.entries(me.raw ?? {}).map(([k, v]) => el('tr', {},
-        el('th', { scope: 'row', class: 'mono', text: k }), numCell(fmtInt(v)))));
+        el('th', { scope: 'row', text: k }), numCell(fmtInt(v)))));
     } else {
       $('bt-tiles').replaceChildren(el('li', { class: 'muted', text: 'This replay has no entry for you, so there are no numbers of yours.' }));
       $('bt-raw').tBodies[0].replaceChildren();
     }
-    $('bt-lineup').replaceChildren(...(m.lineup.length ? m.lineup.map((v) => el('li', { class: 'vehicle' },
+    $('bt-lineup').replaceChildren(...(m.lineup.length ? m.lineup.map((v) => el('li', {},
       el('span', { class: 'veh-name', text: v.label || v.vehicle }),
       el('span', { class: 'veh-meta', text: [v.type ? tidyKey(v.type) : null, v.rank ? `rank ${v.rank}` : null].filter(Boolean).join(' · ') || DASH }),
-      v.label && v.label !== v.vehicle ? el('span', { class: 'veh-id mono', text: v.vehicle }) : null)) : [el('li', { class: 'muted', text: 'The replay lists no line-up.' })]));
+      v.label && v.label !== v.vehicle ? el('span', { class: 'veh-id', text: v.vehicle }) : null)) : [el('li', { class: 'muted', text: 'The replay lists no line-up.' })]));
 
     const teams = $('bt-teams');
     teams.replaceChildren();
@@ -782,14 +934,13 @@ function main() {
         numCell(fmtInt(p.assists)),
         numCell(fmtInt(p.deaths)),
         numCell(fmtInt(p.captures))));
-      const title = yours ? 'Your team.' : 'The other team.';
-      teams.append(el('section', { class: 'panel panel-pad', 'aria-labelledby': hid },
-        el('span', { class: 'panel-kicker', text: `${String(i + 3).padStart(2, '0')} / ${yours ? 'YOUR TEAM' : 'OTHER TEAM'}` }),
+      const title = yours ? 'Your team' : 'The other team';
+      teams.append(el('section', { class: 'card', 'aria-labelledby': hid },
         el('h2', { id: hid, text: title }),
-        el('p', { class: 'panel-sub', text: `${t.team === null ? 'Team not recorded' : `Team ${t.team}`} · ${plural(t.players.length, 'player')} · highest score first` }),
+        el('p', { text: `${t.team === null ? 'Team not recorded' : `Team ${t.team}`} · ${plural(t.players.length, 'player')} · highest score first` }),
         el('div', { class: 'table-wrap', tabIndex: 0, role: 'region', 'aria-labelledby': hid },
           el('table', { class: 'team' },
-            el('caption', { class: 'visually-hidden', text: `${title} Highest score first.` }),
+            el('caption', { class: 'visually-hidden', text: `${title}. Highest score first.` }),
             el('thead', {}, el('tr', {},
               el('th', { scope: 'col', text: 'Player' }),
               el('th', { scope: 'col', class: 'num', text: 'Score' }),
@@ -801,6 +952,16 @@ function main() {
     });
     $('bt-foot').textContent = parserNote(d.parserVersion, d.unknownParts);
     $('bt-body').hidden = false;
+  }
+
+  /** This battle on the film, ringed, between the ones before and after it. */
+  async function showBattleFilm(seq, m) {
+    const near = await api(`/api/matches?${matchQuery({ limit: 200 })}`);
+    if (seq !== state.seq) return;
+    const at = near.items.findIndex((x) => x.id === m.id);
+    const three = at < 0 ? [m] : near.items.slice(Math.max(0, at - 1), at + 2).reverse();
+    $('bt-film').hidden = false;
+    state.films.push(film($('bt-film'), three, { full: true, show: Math.max(0, three.findIndex((x) => x.id === m.id)), marked: (x) => x.id === m.id }));
   }
 
   // ----- vehicles -----
@@ -815,10 +976,14 @@ function main() {
       table.classList.remove('loading');
     }
     if (seq !== state.seq) return;
-    $('vh-eyebrow').textContent = `TELEMETRY / VEHICLES / ${data.label.toUpperCase()}`;
     $('vh-note-text').textContent = data.note;
+    $('vh-details').hidden = data.items.length === 0;
+    $('vh-cards').replaceChildren(...data.items.slice(0, SPOTTERS).map((v) => el('li', {}, el('div', { class: 'spotter' },
+      el('h2', { text: v.label || v.vehicle }), el('p', { text: v.type === 'SPAA' ? 'Anti-air' : tidyKey(v.type) }), silhouette(v.vehicle, v.type),
+      el('ul', { class: 'figures' }, figure(fmtInt(v.battles), 'battles'), figure(fmtInt(v.kills), 'kills in those battles'), figure(fmtInt(v.deaths), 'deaths in those battles')),
+      el('ul', { class: 'rows' }, row('Your score in those battles', fmtInt(v.score)), row('Last in a line-up', fmtWhen(v.lastSeen)))))));
     table.tBodies[0].replaceChildren(...data.items.map((v) => el('tr', {},
-      el('th', { scope: 'row' }, el('span', { class: 'veh-name', text: v.label || v.vehicle }), v.label && v.label !== v.vehicle ? el('span', { class: 'veh-id mono', text: v.vehicle }) : null),
+      el('th', { scope: 'row' }, el('span', { class: 'veh-name', text: v.label || v.vehicle }), v.label && v.label !== v.vehicle ? el('span', { class: 'veh-id', text: v.vehicle }) : null),
       el('td', { text: tidyKey(v.type) }),
       numCell(fmtInt(v.battles)),
       el('td', { class: 'when', text: fmtWhen(v.lastSeen) }),
@@ -835,21 +1000,21 @@ function main() {
     if (seq !== state.seq) return;
     sidebarStatus(st);
     facts($('st-facts'), [
-      ['REPLAY FOLDER', st.folder ?? (st.demo ? 'None: this is the demo' : 'Not set'), 'path'],
-      ['FOLDER FOUND', st.folder ? (st.folderFound ? 'Yes, read-only' : 'Not found yet') : null],
-      ['WATCHING', st.watching ? 'Yes, for new replays' : 'No'],
-      ['LAST SCAN', st.lastScan ? fmtWhen(st.lastScan) : 'Not yet'],
-      ['BATTLES READ', fmtInt(st.battles), 'mono'],
-      ['STILL BEING WRITTEN', fmtInt(st.pending), 'mono'],
-      ['FIRST BATTLE', st.firstBattle ? fmtWhen(st.firstBattle) : null],
-      ['LATEST BATTLE', st.lastBattle ? fmtWhen(st.lastBattle) : null],
-      ['PARSER VERSION', st.parserVersion, 'mono'],
+      ['Replay folder', st.folder ?? (st.demo ? 'None: this is the demo' : 'Not set'), 'path'],
+      ['Folder found', st.folder ? (st.folderFound ? 'Yes, read-only' : 'Not found yet') : null],
+      ['Watching', st.watching ? 'Yes, for new replays' : 'No'],
+      ['Last scan', st.lastScan ? fmtWhen(st.lastScan) : 'Not yet'],
+      ['Battles read', fmtInt(st.battles)],
+      ['Still being written', fmtInt(st.pending)],
+      ['First battle', st.firstBattle ? fmtWhen(st.firstBattle) : null],
+      ['Latest battle', st.lastBattle ? fmtWhen(st.lastBattle) : null],
+      ['Parser version', st.parserVersion],
     ]);
     const skipped = st.skipped ?? [];
     $('st-skipped-none').hidden = skipped.length > 0;
     $('st-skipped').closest('.table-wrap').hidden = skipped.length === 0;
     $('st-skipped').tBodies[0].replaceChildren(...skipped.map((s) => el('tr', {},
-      el('th', { scope: 'row', class: 'mono', text: s.file }),
+      el('th', { scope: 'row' }, icon('i-clip'), el('span', { text: s.file })),
       el('td', { text: s.reason }),
       el('td', { class: 'when', text: fmtWhen(s.at) }))));
     const off = $('rescan-off');
@@ -909,12 +1074,17 @@ function main() {
   // ----- wiring -----
 
   rangePicker($('top-range'), (id) => {
-    if (state.route.view === 'vehicles') state.vhRange = id;
-    else state.ovRange = id;
+    state.ovRange = id;
     syncRange($('top-range'), id);
-    const seq = ++state.seq;
-    (state.route.view === 'vehicles' ? renderVehicles(seq) : renderOverview(seq)).catch(failed);
+    renderOverview(++state.seq).catch(failed);
   });
+  rangePicker($('vh-range'), (id) => {
+    state.vhRange = id;
+    syncRange($('vh-range'), id);
+    renderVehicles(++state.seq).catch(failed);
+  });
+  syncRange($('top-range'), state.ovRange);
+  syncRange($('vh-range'), state.vhRange);
   $('by-map-more').addEventListener('click', () => { state.mapsAll = !state.mapsAll; renderMaps(); });
   $('reload').addEventListener('click', () => location.reload());
   $('rescan').addEventListener('click', doRescan);
@@ -929,8 +1099,8 @@ function main() {
   $('f-mode').addEventListener('change', (e) => refilter({ mode: e.target.value }));
   $('f-map').addEventListener('change', (e) => refilter({ map: e.target.value }));
   $('f-result').addEventListener('change', (e) => refilter({ result: e.target.value }));
-  $('bl-prev').addEventListener('click', () => refilter({ offset: Math.max(0, state.filters.offset - PAGE_SIZE) }));
-  $('bl-next').addEventListener('click', () => refilter({ offset: state.filters.offset + PAGE_SIZE }));
+  $('bl-prev').addEventListener('click', () => refilter({ offset: Math.max(0, state.filters.offset - FILM_PAGE) }));
+  $('bl-next').addEventListener('click', () => refilter({ offset: state.filters.offset + FILM_PAGE }));
   window.addEventListener('hashchange', () => {
     $('rescan-result').hidden = true;
     route();

@@ -9,15 +9,19 @@ import { ROOT } from './helpers.mjs';
 import {
   fmtInt, fmtDec, fmtDuration, fmtTotalTime, fmtWhen, whenParts, fmtDay, fmtTime, fmtSpan, sessionWhen, resultText, plural, tidyKey,
   killsSplit, parseRoute, matchQuery, pageInfo, filenameFrom, rescanText, recordValue, parserNote, inRangeText, recordsSub, mapRows, mapMoreText, MAP_TOP, RANGES, PAGE_SIZE,
-  splitHeadline, quip, heroLine,
+  splitHeadline, quip, heroLine, reelTitle, bestOf, byDay,
 } from '../public/app.js';
 import { niceTicks, compact, xFor, nearestIndex, scaleTops, xLabelIndices } from '../public/chart.js';
+import { filmCurve, filmLayout, filmWidth } from '../public/film.js';
+import { sceneFor } from '../public/scenes.js';
+import { silhouetteFor, SHAPE_NAMES } from '../public/silhouettes.js';
+import { burstHeights } from '../public/soundtrack.js';
 import { STATIC, RANGES as SERVER_RANGES } from '../server.mjs';
 import { SIZES, draw } from '../tools/make-icons.mjs';
 
 const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8');
 const code = (...p) => read(...p).replace(/^\s*\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
-const PAGE_SCRIPTS = ['app.js', 'chart.js', 'pwa.js'];
+const PAGE_SCRIPTS = ['app.js', 'chart.js', 'pwa.js', 'film.js', 'scenes.js', 'silhouettes.js', 'soundtrack.js'];
 // 14 Dec 2026 21:40 UTC is 21:40 in London (GMT); 1 Jul 2026 12:00 UTC is 13:00 (BST).
 const WINTER = Date.UTC(2026, 11, 14, 21, 40) / 1000;
 const SUMMER = Date.UTC(2026, 6, 1, 12, 0) / 1000;
@@ -347,4 +351,59 @@ test('by map: the top 12 most played, with a button for the rest only when there
   assert.equal(mapMoreText(50, true), 'Show the top 12');
   assert.equal(mapMoreText(12, false), '', 'no button when everything fits');
   assert.equal(mapMoreText(0, false), '');
+});
+
+test('the film: a frame for each battle, left to right, on film that is never flat', () => {
+  for (const n of [1, 2, 4, 8]) {
+    for (const roll of [true, false]) {
+      const width = filmWidth(n, 1440, roll);
+      const { centres, height } = filmLayout(n, width, { roll, seed: 7 });
+      assert.equal(centres.length, n);
+      assert.ok(centres.every((x, i) => x > (centres[i - 1] ?? 0) && x < width), `${n} frames in order`);
+      assert.ok(Number.isFinite(height) && height > 100);
+      const slopes = filmCurve(n, { roll, seed: 7 }).filter((p) => p.s >= 0 && p.s <= n * 270).map((p) => p.a);
+      assert.ok(Math.max(...slopes) - Math.min(...slopes) > 0.1, 'it bends');
+    }
+  }
+  assert.ok(filmWidth(8, 390, true) > 390, 'a long reel scrolls on a phone instead of shrinking');
+});
+
+test('the picture on a frame suits the battle', () => {
+  const me = (air, ground, naval) => ({ kills: { air, ground, naval, total: air + ground + naval } });
+  assert.equal(sceneFor({ mode: 'air_ground_Dom', map: 'Sweden', me: me(0, 3, 0) }), 'snow');
+  assert.equal(sceneFor({ mode: 'air_ground_Dom', map: 'Sinai', me: me(3, 1, 0) }), 'jet');
+  assert.equal(sceneFor({ mode: 'air_conq', map: 'Ladoga', me: null }), 'jet');
+  assert.equal(sceneFor({ mode: 'naval_dom', me: null }), 'ship');
+  assert.equal(sceneFor({}), 'field');
+});
+
+test('silhouettes: by family where the name is known, by type otherwise', () => {
+  for (const [vehicle, type] of [['ussr_t_90m', 'tank'], ['x', 'SPAA'], ['x', 'fighter'], ['x', 'tank_destroyer'], [null, null]]) {
+    assert.ok(SHAPE_NAMES.includes(silhouetteFor(vehicle, type)), `${vehicle} ${type}`);
+  }
+  assert.notEqual(silhouetteFor('x', 'tank'), silhouetteFor('x', 'fighter'));
+  assert.equal(silhouetteFor('x', 'nothing known'), 'unknown');
+});
+
+test('the soundtrack is loudest at the best score and silent at nothing', () => {
+  const heights = burstHeights([500, 2000, 0], 5);
+  assert.equal(heights.length, 15);
+  assert.equal(heights.indexOf(Math.max(...heights)), 7);
+  assert.ok(Math.max(...heights) <= 1);
+  assert.deepEqual(heights.slice(10), [0, 0, 0, 0, 0]);
+  assert.deepEqual(burstHeights([], 5), []);
+});
+
+test('the reel title, its best frame, and battles by UK day', () => {
+  assert.equal(reelTitle(4), 'Four battles on the last reel');
+  assert.equal(reelTitle(1), 'One battle on the last reel');
+  assert.equal(reelTitle(17), '17 battles on the last reel');
+  assert.equal(reelTitle(0), 'No film yet');
+  const m = (score, startTime = 0) => ({ me: score === null ? null : { score }, startTime });
+  assert.equal(bestOf([m(10), m(30), m(20)]), 1);
+  assert.equal(bestOf([m(30), m(30)]), -1, 'a tie has no best');
+  assert.equal(bestOf([m(30)]), -1, 'one battle has nothing to beat');
+  assert.equal(bestOf([m(null), m(0)]), -1);
+  const late = Date.UTC(2026, 6, 1, 23, 30) / 1000; // 00:30 on 2 July in London
+  assert.deepEqual(byDay([m(1, late), m(1, SUMMER), m(1, SUMMER - 60)]).map((d) => [d.day, d.battles.length]), [['Thursday 2 July', 1], ['Wednesday 1 July', 2]]);
 });

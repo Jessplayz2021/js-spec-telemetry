@@ -45,6 +45,18 @@ miss those battles, and the game may already have removed the original replays.
 | **Vehicles** | Battles each vehicle was in your line-up, with the totals from those battles |
 | **Status** | The folder, what's been read, anything waiting or skipped and why, Rescan, and CSV/JSON export |
 
+### The look
+
+Gun camera film: a frame for each battle, a soundtrack for your scores, and a red pencil ring on the
+ones to keep. **The pictures are drawings chosen to suit each battle (its mode, map and kills), not
+footage**, and vehicle silhouettes show the kind of vehicle, not that exact one. Everything on the
+film is also there in words, and as tables.
+
+- `public/film.js` bends the film, `scenes.js` draws the frames, `silhouettes.js` the spotter cards
+  and `soundtrack.js` the score chart. Nothing is loaded from another site.
+- The fonts are in `public/fonts/` with their licences in `LICENCES.txt`: Antonio, Karla and Patrick
+  Hand (SIL Open Font License), Permanent Marker (Apache 2.0).
+
 ### Session reports
 
 Open **Overview** for an automatic report on the latest session. The selector can revisit the last ten sessions independently of the date range. Each report compares your score, kills and assists per battle and your K/D with the session immediately before it in that list. Changes are differences between the displayed figures. A dash means the replays lack a required counter, or you had zero deaths for K/D. Sessions include every battle size, so large games may skew a comparison.

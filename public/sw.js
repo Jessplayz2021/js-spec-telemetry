@@ -21,14 +21,25 @@ const CACHE = `${PREFIX}${BUILD}`;
 const SHELL = [
   '/',
   '/app.css',
+  '/overview.css',
+  '/pages.css',
   '/app.js',
   '/chart.js',
+  '/soundtrack.js',
+  '/film.js',
+  '/scenes.js',
+  '/silhouettes.js',
   '/pwa.js',
   '/favicon.svg',
   '/manifest.webmanifest',
   '/apple-touch-icon.png',
   '/icons/icon-180.png',
   '/icons/icon-512.png',
+  '/fonts/antonio.woff2',
+  '/fonts/karla.woff2',
+  '/fonts/permanent-marker.woff2',
+  '/fonts/patrick-hand.woff2',
+  '/fonts/LICENCES.txt',
 ];
 const SHELL_PATHS = new Set(SHELL);
 const LIVE = /^\/(api(\/|$)|health$)/;
